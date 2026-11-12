@@ -16,6 +16,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private var lastCloseTime: TimeInterval = 0
 
     static func main() {
+        if CommandLine.arguments.contains("--generate-screenshots") {
+            ScreenshotGenerator.generateAll()
+            exit(0)
+        }
+
         let app = NSApplication.shared
         let delegate = AppDelegate()
         AppDelegate.shared = delegate
