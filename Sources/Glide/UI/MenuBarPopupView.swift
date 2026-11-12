@@ -401,66 +401,69 @@ public struct MenuBarPopupView: View {
                     Divider()
                         .padding(.vertical, 4)
 
-                    // Sensitivity Slider
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack(spacing: 10) {
-                            Image(systemName: "gauge.with.needle")
-                                .font(.system(size: 13, weight: .semibold))
-                                .foregroundColor(.white)
-                                .frame(width: 28, height: 28)
-                                .background(Color.glideAccent)
-                                .clipShape(Circle())
+                    // Slider Controls Group
+                    VStack(spacing: 11) {
+                        // Sensitivity Slider
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack(spacing: 10) {
+                                Image(systemName: "gauge.with.needle")
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundColor(.white)
+                                    .frame(width: 28, height: 28)
+                                    .background(Color.glideAccent)
+                                    .clipShape(Circle())
 
-                            Text("Sensitivity")
-                                .font(.system(size: 13, weight: .medium))
+                                Text("Sensitivity")
+                                    .font(.system(size: 13, weight: .medium))
 
-                            Spacer()
+                                Spacer()
 
-                            Text(String(format: "%.1f×", config.brightnessSensitivity))
-                                .font(.system(size: 13, weight: .semibold, design: .monospaced))
-                                .foregroundColor(.primary)
+                                Text(String(format: "%.1f×", config.brightnessSensitivity))
+                                    .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                                    .foregroundColor(.primary)
+                            }
+
+                            CustomStepSlider(
+                                value: Binding(
+                                    get: { config.brightnessSensitivity },
+                                    set: {
+                                        config.brightnessSensitivity = $0
+                                        config.volumeSensitivity = $0
+                                    }
+                                ),
+                                range: 0.4...2.6,
+                                steps: 9
+                            )
+                            .padding(.leading, 38)
                         }
 
-                        CustomStepSlider(
-                            value: Binding(
-                                get: { config.brightnessSensitivity },
-                                set: {
-                                    config.brightnessSensitivity = $0
-                                    config.volumeSensitivity = $0
-                                }
-                            ),
-                            range: 0.4...2.6,
-                            steps: 9
-                        )
-                        .padding(.leading, 38)
-                    }
+                        // Edge Width Slider
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack(spacing: 10) {
+                                Image(systemName: "arrow.left.and.right")
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundColor(.white)
+                                    .frame(width: 28, height: 28)
+                                    .background(Color.glideAccent)
+                                    .clipShape(Circle())
 
-                    // Edge Width Slider
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack(spacing: 10) {
-                            Image(systemName: "arrow.left.and.right")
-                                .font(.system(size: 13, weight: .semibold))
-                                .foregroundColor(.white)
-                                .frame(width: 28, height: 28)
-                                .background(Color.glideAccent)
-                                .clipShape(Circle())
+                                Text("Edge Width")
+                                    .font(.system(size: 13, weight: .medium))
 
-                            Text("Edge Width")
-                                .font(.system(size: 13, weight: .medium))
+                                Spacer()
 
-                            Spacer()
+                                Text("\(Int(round(config.edgeZoneWidth * 100)))%")
+                                    .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                                    .foregroundColor(.primary)
+                            }
 
-                            Text("\(Int(round(config.edgeZoneWidth * 100)))%")
-                                .font(.system(size: 13, weight: .semibold, design: .monospaced))
-                                .foregroundColor(.primary)
+                            CustomStepSlider(
+                                value: $config.edgeZoneWidth,
+                                range: 0.04...0.15,
+                                steps: 8
+                            )
+                            .padding(.leading, 38)
                         }
-
-                        CustomStepSlider(
-                            value: $config.edgeZoneWidth,
-                            range: 0.04...0.15,
-                            steps: 8
-                        )
-                        .padding(.leading, 38)
                     }
                 }
                 .padding(.horizontal, 16)
