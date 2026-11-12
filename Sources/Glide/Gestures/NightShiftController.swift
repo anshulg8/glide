@@ -99,7 +99,7 @@ public final class NightShiftController {
             return clamped
         }
 
-        if clamped <= 0.01 {
+        if clamped <= 0.0001 {
             if isNightShiftActive, let aFn = setActiveFn, let aSel = setActiveSel {
                 _ = aFn(client, aSel, false)
                 isNightShiftActive = false

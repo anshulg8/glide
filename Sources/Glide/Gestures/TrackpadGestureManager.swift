@@ -56,8 +56,8 @@ public final class TrackpadGestureManager {
     private var isCursorFrozen: Bool = false
     private var frozenCursorLocation: CGPoint? = nil
 
-    /// Minimum vertical movement before gesture engages (prevents accidental taps/clicks)
-    private let engagementThreshold: Float = 0.008
+    /// Minimum movement before gesture engages (prevents accidental taps/clicks)
+    private let engagementThreshold: Float = 0.020
     /// Scaling multiplier for natural feel across the physical trackpad height
     private let baseGain: Float = 1.4
 
@@ -150,7 +150,7 @@ public final class TrackpadGestureManager {
         }
 
         let edgeWidth = Float(config.edgeZoneWidth)
-        let edgeHeight = Float(max(config.edgeZoneWidth * 1.6, 0.11))
+        let edgeHeight = Float(max(config.edgeZoneWidth * 1.4, 0.05))
 
         if var gesture = activeGesture {
             let tracked = touches.first(where: { $0.identifier == gesture.touchID })
@@ -226,11 +226,17 @@ public final class TrackpadGestureManager {
                 }
 
                 let primaryMovement = gesture.isHorizontal ? dx : dy
-                let crossMovement = gesture.isHorizontal ? dy : dx
 
-                // Only cancel if user drifted heavily inward toward center of trackpad
-                // without sliding along the rail.
-                if !gesture.isCornerStart && crossMovement > 0.12 && crossMovement > (primaryMovement * 1.6) {
+                // Directional inward drift rejection:
+                // Cancel edge lock if finger is moving into the body of the trackpad
+                let isDriftingInward: Bool
+                if gesture.isHorizontal {
+                    isDriftingInward = dy > (edgeHeight * 0.9) && dy > (dx * 1.2)
+                } else {
+                    isDriftingInward = dx > (edgeWidth * 0.9) && dx > (dy * 1.2)
+                }
+
+                if !gesture.isCornerStart && isDriftingInward {
                     cancelGesture()
                     return
                 }
@@ -245,6 +251,11 @@ public final class TrackpadGestureManager {
                     // Physical Force Touch click upon engagement (Actuation ID 6)
                     if config.isHapticFeedbackEnabled && gesture.action != .none {
                         bridge.performHaptic(actuationID: 6)
+                    }
+
+                    // Freeze cursor strictly upon engagement so normal pointer movement is never hijacked
+                    if config.isCursorFreezeEnabled && gesture.action != .none {
+                        freezeCursor()
                     }
                 }
             }
@@ -377,7 +388,7 @@ public final class TrackpadGestureManager {
             let inTop = isTopActive && y >= (1.0 - edgeHeight)
             let inBottom = isBottomActive && y <= edgeHeight
 
-            let detectedEdge: TrackpadEdge
+            let detectedEdge: TrackpadEdge?
             let isHorizontal: Bool
 
             if inTop && !inLeft && !inRight {
@@ -408,8 +419,8 @@ public final class TrackpadGestureManager {
                 detectedEdge = inLeft ? .left : .right
                 isHorizontal = false
             } else if isCornerActionConfigured {
-                // Landed in a configured corner without an active edge slide on this border
-                detectedEdge = (x <= 0.5) ? .left : .right
+                // Landed in a corner without an active slide rail (tap only)
+                detectedEdge = nil
                 isHorizontal = false
             } else {
                 return
@@ -422,7 +433,7 @@ public final class TrackpadGestureManager {
                 if heightMode == 2 && y > 0.30 { return }
             }
 
-            let edgeAction = edgeActionFor(edge: detectedEdge)
+            let edgeAction = detectedEdge.map { edgeActionFor(edge: $0) } ?? .none
             guard edgeAction != .none || isCornerActionConfigured else { return }
 
             let initialVal = currentValue(for: edgeAction)
@@ -442,11 +453,6 @@ public final class TrackpadGestureManager {
                 initialCorner: detectedCorner,
                 touchStartTime: now
             )
-
-            // Freeze cursor immediately so the pointer stays rock-solid
-            if config.isCursorFreezeEnabled && edgeAction != .none {
-                freezeCursor()
-            }
         }
     }
 
@@ -474,12 +480,12 @@ public final class TrackpadGestureManager {
     // MARK: - Corner Detection & Tap Handling
 
     private func cornerFor(x: Float, y: Float, edgeWidth: Float) -> TrackpadCorner? {
-        // Generous corner zone: 16% width, 35% height
-        let cornerW: Float = max(edgeWidth * 2.0, 0.16)
+        let cornerW: Float = max(edgeWidth * 1.5, 0.08)
+        let cornerH: Float = max(edgeWidth * 1.5, 0.09)
         let isLeft = x <= cornerW
         let isRight = x >= (1.0 - cornerW)
-        let isTop = y >= 0.65
-        let isBottom = y <= 0.35
+        let isTop = y >= (1.0 - cornerH)
+        let isBottom = y <= cornerH
 
         if isTop && isLeft { return .topLeft }
         if isTop && isRight { return .topRight }
