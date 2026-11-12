@@ -155,7 +155,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         // Always reset to main tab when opening
         NotificationCenter.default.post(name: Notification.Name("GlideResetToMain"), object: nil)
         p.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
-        p.contentViewController?.view.window?.makeKey()
+        if let window = p.contentViewController?.view.window {
+            window.makeKeyAndOrderFront(nil)
+        }
+        NSApp.activate(ignoringOtherApps: true)
         installGlobalClickMonitor()
     }
 
@@ -276,6 +279,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             // If click is inside the popover window, do not dismiss
             if let popWin = p.contentViewController?.view.window, popWin.frame.contains(mouseLoc) {
                 return
+            }
+
+            // If click is inside any visible window belonging to Glide (e.g. popover, popup menu, dialogs), do not dismiss
+            for win in NSApp.windows where win.isVisible {
+                if win.frame.contains(mouseLoc) {
+                    return
+                }
             }
 
             DispatchQueue.main.async {

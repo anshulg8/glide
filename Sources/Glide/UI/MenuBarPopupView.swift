@@ -499,24 +499,8 @@ public struct MenuBarPopupView: View {
 
                 Spacer()
 
-                Menu {
-                    Button("Check for Updates…") {
-                        AppDelegate.shared?.closePopover()
-                        UpdateChecker.shared.checkForUpdates(explicit: true)
-                    }
-                    Button("Reset to Defaults") {
-                        config.resetToDefaults()
-                    }
-                    Button("About Glide") {
-                        AppDelegate.shared?.openAboutWindow()
-                    }
-                } label: {
-                    Image(systemName: "ellipsis.circle")
-                        .font(.system(size: 15))
-                        .foregroundColor(.secondary)
-                }
-                .menuStyle(.borderlessButton)
-                .fixedSize()
+                MenuOptionsButton()
+                    .frame(width: 22, height: 22)
 
                 Button(action: { showQuitConfirmation = true }) {
                     Image(systemName: "power")
