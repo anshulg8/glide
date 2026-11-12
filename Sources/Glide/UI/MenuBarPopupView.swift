@@ -429,6 +429,8 @@ public struct MenuBarPopupView: View {
                                     set: {
                                         config.brightnessSensitivity = $0
                                         config.volumeSensitivity = $0
+                                        config.keyboardSensitivity = $0
+                                        config.nightShiftSensitivity = $0
                                     }
                                 ),
                                 range: 0.4...2.6,

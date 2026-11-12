@@ -76,17 +76,14 @@ public final class GestureConfiguration {
     public static let shared = GestureConfiguration()
 
     // MARK: - Keys
-    public static let brightnessEnabledKey = "glide_brightness_enabled"
-    public static let volumeEnabledKey = "glide_volume_enabled"
     public static let brightnessSensitivityKey = "glide_brightness_sensitivity"
     public static let volumeSensitivityKey = "glide_volume_sensitivity"
     public static let edgeZoneWidthKey = "glide_edge_zone_width"
     public static let showOverlayKey = "glide_show_overlay"
     public static let cursorFreezeEnabledKey = "glide_cursor_freeze_enabled"
     public static let hapticStrengthKey = "glide_haptic_strength" // 0: Off, 1: Subtle, 2: Strong
-    public static let swapSidesKey = "glide_swap_sides"
+    private static let legacySwapSidesKey = "glide_swap_sides"
     public static let edgeZoneHeightModeKey = "glide_edge_zone_height_mode" // 0: Entire Edge, 1: Bottom Half, 2: Bottom Quarter
-    public static let quickMuteEnabledKey = "glide_quick_mute_enabled"
     public static let requireModifierKey = "glide_require_modifier"
     public static let fineControlEnabledKey = "glide_fine_control_enabled"
     public static let appearanceKey = "glide_appearance" // "system", "light", "dark"
@@ -103,8 +100,6 @@ public final class GestureConfiguration {
     public static let nightShiftSensitivityKey = "glide_night_shift_sensitivity"
 
     // MARK: - Defaults
-    public static let defaultBrightnessEnabled: Bool = true
-    public static let defaultVolumeEnabled: Bool = true
     public static let defaultBrightnessSensitivity: Double = 1.0
     public static let defaultVolumeSensitivity: Double = 1.0
     public static let defaultKeyboardSensitivity: Double = 1.0
@@ -113,9 +108,7 @@ public final class GestureConfiguration {
     public static let defaultShowOverlay: Bool = true
     public static let defaultCursorFreezeEnabled: Bool = true
     public static let defaultHapticStrength: Int = 2 // Strong
-    public static let defaultSwapSides: Bool = false
     public static let defaultEdgeZoneHeightMode: Int = 0 // Entire Edge
-    public static let defaultQuickMuteEnabled: Bool = true
     public static let defaultRequireModifier: Bool = false
     public static let defaultFineControlEnabled: Bool = true
     public static let defaultAppearance: String = "system"
@@ -130,14 +123,6 @@ public final class GestureConfiguration {
     public static let defaultBottomEdgeAction: EdgeAction = .none
 
     // MARK: - Observable Properties with UserDefaults backing
-
-    public var isBrightnessEnabled: Bool {
-        didSet { UserDefaults.standard.set(isBrightnessEnabled, forKey: Self.brightnessEnabledKey) }
-    }
-
-    public var isVolumeEnabled: Bool {
-        didSet { UserDefaults.standard.set(isVolumeEnabled, forKey: Self.volumeEnabledKey) }
-    }
 
     public var brightnessSensitivity: Double {
         didSet { UserDefaults.standard.set(brightnessSensitivity, forKey: Self.brightnessSensitivityKey) }
@@ -163,16 +148,8 @@ public final class GestureConfiguration {
         didSet { UserDefaults.standard.set(hapticStrength, forKey: Self.hapticStrengthKey) }
     }
 
-    public var isSwapSides: Bool {
-        didSet { UserDefaults.standard.set(isSwapSides, forKey: Self.swapSidesKey) }
-    }
-
     public var edgeZoneHeightMode: Int {
         didSet { UserDefaults.standard.set(edgeZoneHeightMode, forKey: Self.edgeZoneHeightModeKey) }
-    }
-
-    public var isQuickMuteEnabled: Bool {
-        didSet { UserDefaults.standard.set(isQuickMuteEnabled, forKey: Self.quickMuteEnabledKey) }
     }
 
     public var requireModifier: Bool {
@@ -263,9 +240,6 @@ public final class GestureConfiguration {
     private init() {
         let defaults = UserDefaults.standard
 
-        self.isBrightnessEnabled = defaults.object(forKey: Self.brightnessEnabledKey) as? Bool ?? Self.defaultBrightnessEnabled
-        self.isVolumeEnabled = defaults.object(forKey: Self.volumeEnabledKey) as? Bool ?? Self.defaultVolumeEnabled
-
         let bSens = defaults.double(forKey: Self.brightnessSensitivityKey)
         self.brightnessSensitivity = bSens > 0 ? bSens : Self.defaultBrightnessSensitivity
 
@@ -278,10 +252,7 @@ public final class GestureConfiguration {
         self.showOverlay = defaults.object(forKey: Self.showOverlayKey) as? Bool ?? Self.defaultShowOverlay
         self.isCursorFreezeEnabled = defaults.object(forKey: Self.cursorFreezeEnabledKey) as? Bool ?? Self.defaultCursorFreezeEnabled
         self.hapticStrength = defaults.object(forKey: Self.hapticStrengthKey) as? Int ?? Self.defaultHapticStrength
-        let swap = defaults.object(forKey: Self.swapSidesKey) as? Bool ?? Self.defaultSwapSides
-        self.isSwapSides = swap
         self.edgeZoneHeightMode = defaults.object(forKey: Self.edgeZoneHeightModeKey) as? Int ?? Self.defaultEdgeZoneHeightMode
-        self.isQuickMuteEnabled = defaults.object(forKey: Self.quickMuteEnabledKey) as? Bool ?? Self.defaultQuickMuteEnabled
         self.requireModifier = defaults.object(forKey: Self.requireModifierKey) as? Bool ?? Self.defaultRequireModifier
         self.isFineControlEnabled = defaults.object(forKey: Self.fineControlEnabledKey) as? Bool ?? Self.defaultFineControlEnabled
         self.appearanceMode = defaults.string(forKey: Self.appearanceKey) ?? Self.defaultAppearance
@@ -311,16 +282,17 @@ public final class GestureConfiguration {
             self.bottomRightAction = Self.defaultBottomRightAction
         }
 
+        let legacySwap = defaults.bool(forKey: Self.legacySwapSidesKey)
         if let raw = defaults.string(forKey: Self.leftEdgeActionKey), let action = EdgeAction(rawValue: raw) {
             self.leftEdgeAction = action
         } else {
-            self.leftEdgeAction = swap ? .volume : Self.defaultLeftEdgeAction
+            self.leftEdgeAction = legacySwap ? .volume : Self.defaultLeftEdgeAction
         }
 
         if let raw = defaults.string(forKey: Self.rightEdgeActionKey), let action = EdgeAction(rawValue: raw) {
             self.rightEdgeAction = action
         } else {
-            self.rightEdgeAction = swap ? .brightness : Self.defaultRightEdgeAction
+            self.rightEdgeAction = legacySwap ? .brightness : Self.defaultRightEdgeAction
         }
 
         if let raw = defaults.string(forKey: Self.topEdgeActionKey), let action = EdgeAction(rawValue: raw) {
@@ -343,8 +315,6 @@ public final class GestureConfiguration {
     }
 
     public func resetToDefaults() {
-        isBrightnessEnabled = Self.defaultBrightnessEnabled
-        isVolumeEnabled = Self.defaultVolumeEnabled
         brightnessSensitivity = Self.defaultBrightnessSensitivity
         volumeSensitivity = Self.defaultVolumeSensitivity
         keyboardSensitivity = Self.defaultKeyboardSensitivity
@@ -353,9 +323,7 @@ public final class GestureConfiguration {
         showOverlay = Self.defaultShowOverlay
         isCursorFreezeEnabled = Self.defaultCursorFreezeEnabled
         hapticStrength = Self.defaultHapticStrength
-        isSwapSides = Self.defaultSwapSides
         edgeZoneHeightMode = Self.defaultEdgeZoneHeightMode
-        isQuickMuteEnabled = Self.defaultQuickMuteEnabled
         requireModifier = Self.defaultRequireModifier
         isFineControlEnabled = Self.defaultFineControlEnabled
         appearanceMode = Self.defaultAppearance
