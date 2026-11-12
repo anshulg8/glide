@@ -31,21 +31,15 @@ public struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     // Section: Edge Gestures
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Edge Gestures")
+                    Text("Edge Slide Gestures")
                         .font(.system(size: 12, weight: .bold))
                         .foregroundColor(.secondary)
 
                     VStack(spacing: 10) {
-                        // Swap Sides
-                        SettingsRow(
-                            icon: "arrow.left.arrow.right",
-                            title: "Swap Sides",
-                            subtitle: config.isSwapSides ? "Left: Volume · Right: Brightness" : "Left: Brightness · Right: Volume"
-                        ) {
-                            Toggle("", isOn: $config.isSwapSides)
-                                .labelsHidden()
-                                .toggleStyle(SwitchToggleStyle(tint: Color.glideAccent))
-                        }
+                        EdgePickerRow(edgeTitle: "Left Edge", action: $config.leftEdgeAction)
+                        EdgePickerRow(edgeTitle: "Right Edge", action: $config.rightEdgeAction)
+                        EdgePickerRow(edgeTitle: "Top Edge", action: $config.topEdgeAction)
+                        EdgePickerRow(edgeTitle: "Bottom Edge", action: $config.bottomEdgeAction)
 
                         // Active Trackpad Height Picker
                         SettingsRow(
@@ -353,6 +347,38 @@ private struct CornerPickerRow: View {
             .labelsHidden()
             .pickerStyle(.menu)
             .frame(width: 145)
+        }
+    }
+}
+
+private struct EdgePickerRow: View {
+    let edgeTitle: String
+    @Binding var action: EdgeAction
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: action.iconName)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundColor(.white)
+                .frame(width: 28, height: 28)
+                .background(action == .none ? Color.secondary.opacity(0.35) : Color.glideAccent)
+                .clipShape(Circle())
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(edgeTitle)
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundColor(.primary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            Picker("", selection: $action) {
+                ForEach(EdgeAction.allCases) { opt in
+                    Text(opt.displayName).tag(opt)
+                }
+            }
+            .labelsHidden()
+            .pickerStyle(.menu)
+            .frame(width: 155)
         }
     }
 }

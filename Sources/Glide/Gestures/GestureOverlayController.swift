@@ -4,6 +4,8 @@ import SwiftUI
 public enum GestureIndicatorType {
     case brightness
     case volume
+    case keyboardBacklight
+    case nightShift
     case microphone(isMuted: Bool)
     case media(title: String, icon: String)
 }
@@ -40,6 +42,10 @@ struct GestureOverlayView: View {
             } else {
                 return "speaker.wave.3.fill"
             }
+        case .keyboardBacklight:
+            return "keyboard.fill"
+        case .nightShift:
+            return "sun.horizon.fill"
         case .microphone(let isMuted):
             return isMuted ? "mic.slash.fill" : "mic.fill"
         case .media(_, let icon):
@@ -53,6 +59,10 @@ struct GestureOverlayView: View {
             return Color.orange
         case .volume:
             return Color.blue
+        case .keyboardBacklight:
+            return Color(red: 0.35, green: 0.78, blue: 0.98) // Light Sky Blue
+        case .nightShift:
+            return Color(red: 1.0, green: 0.58, blue: 0.16) // Sunset Amber
         case .microphone(let isMuted):
             return isMuted ? Color.red : Color.green
         case .media:
@@ -64,6 +74,8 @@ struct GestureOverlayView: View {
         switch model.type {
         case .brightness: return "Brightness"
         case .volume: return model.isMuted ? "Muted" : "Volume"
+        case .keyboardBacklight: return "Keyboard"
+        case .nightShift: return "Night Shift"
         case .microphone(let isMuted): return isMuted ? "Muted" : "Active"
         case .media(let title, _): return title
         }
@@ -73,6 +85,8 @@ struct GestureOverlayView: View {
         switch model.type {
         case .brightness: return "Brightness"
         case .volume: return "Volume"
+        case .keyboardBacklight: return "Keyboard Light"
+        case .nightShift: return "Display Warmth"
         case .microphone: return "Microphone"
         case .media: return "Media"
         }

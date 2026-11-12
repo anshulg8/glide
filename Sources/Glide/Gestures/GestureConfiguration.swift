@@ -2,6 +2,37 @@ import Foundation
 import SwiftUI
 import ServiceManagement
 
+/// Actions that can be assigned to edge slide gestures.
+public enum EdgeAction: String, CaseIterable, Identifiable, Codable {
+    case none = "none"
+    case brightness = "brightness"
+    case volume = "volume"
+    case keyboardBacklight = "keyboard_backlight"
+    case nightShift = "night_shift"
+
+    public var id: String { rawValue }
+
+    public var displayName: String {
+        switch self {
+        case .none: return "Off"
+        case .brightness: return "Display Brightness"
+        case .volume: return "Volume"
+        case .keyboardBacklight: return "Keyboard Light"
+        case .nightShift: return "Night Shift Warmth"
+        }
+    }
+
+    public var iconName: String {
+        switch self {
+        case .none: return "slash.circle"
+        case .brightness: return "sun.max.fill"
+        case .volume: return "speaker.wave.3.fill"
+        case .keyboardBacklight: return "keyboard.fill"
+        case .nightShift: return "sun.horizon.fill"
+        }
+    }
+}
+
 /// Actions triggered by double-tapping trackpad corners.
 public enum CornerAction: String, CaseIterable, Identifiable, Codable {
     case none = "none"
@@ -64,12 +95,20 @@ public final class GestureConfiguration {
     public static let topRightActionKey = "glide_top_right_action"
     public static let bottomLeftActionKey = "glide_bottom_left_action"
     public static let bottomRightActionKey = "glide_bottom_right_action"
+    public static let leftEdgeActionKey = "glide_left_edge_action"
+    public static let rightEdgeActionKey = "glide_right_edge_action"
+    public static let topEdgeActionKey = "glide_top_edge_action"
+    public static let bottomEdgeActionKey = "glide_bottom_edge_action"
+    public static let keyboardSensitivityKey = "glide_keyboard_sensitivity"
+    public static let nightShiftSensitivityKey = "glide_night_shift_sensitivity"
 
     // MARK: - Defaults
     public static let defaultBrightnessEnabled: Bool = true
     public static let defaultVolumeEnabled: Bool = true
     public static let defaultBrightnessSensitivity: Double = 1.0
     public static let defaultVolumeSensitivity: Double = 1.0
+    public static let defaultKeyboardSensitivity: Double = 1.0
+    public static let defaultNightShiftSensitivity: Double = 1.0
     public static let defaultEdgeZoneWidth: Double = 0.06 // 6% of trackpad width
     public static let defaultShowOverlay: Bool = true
     public static let defaultCursorFreezeEnabled: Bool = true
@@ -85,6 +124,10 @@ public final class GestureConfiguration {
     public static let defaultTopRightAction: CornerAction = .muteVolume
     public static let defaultBottomLeftAction: CornerAction = .playPause
     public static let defaultBottomRightAction: CornerAction = .none
+    public static let defaultLeftEdgeAction: EdgeAction = .brightness
+    public static let defaultRightEdgeAction: EdgeAction = .volume
+    public static let defaultTopEdgeAction: EdgeAction = .none
+    public static let defaultBottomEdgeAction: EdgeAction = .none
 
     // MARK: - Observable Properties with UserDefaults backing
 
@@ -167,6 +210,30 @@ public final class GestureConfiguration {
         didSet { UserDefaults.standard.set(bottomRightAction.rawValue, forKey: Self.bottomRightActionKey) }
     }
 
+    public var leftEdgeAction: EdgeAction {
+        didSet { UserDefaults.standard.set(leftEdgeAction.rawValue, forKey: Self.leftEdgeActionKey) }
+    }
+
+    public var rightEdgeAction: EdgeAction {
+        didSet { UserDefaults.standard.set(rightEdgeAction.rawValue, forKey: Self.rightEdgeActionKey) }
+    }
+
+    public var topEdgeAction: EdgeAction {
+        didSet { UserDefaults.standard.set(topEdgeAction.rawValue, forKey: Self.topEdgeActionKey) }
+    }
+
+    public var bottomEdgeAction: EdgeAction {
+        didSet { UserDefaults.standard.set(bottomEdgeAction.rawValue, forKey: Self.bottomEdgeActionKey) }
+    }
+
+    public var keyboardSensitivity: Double {
+        didSet { UserDefaults.standard.set(keyboardSensitivity, forKey: Self.keyboardSensitivityKey) }
+    }
+
+    public var nightShiftSensitivity: Double {
+        didSet { UserDefaults.standard.set(nightShiftSensitivity, forKey: Self.nightShiftSensitivityKey) }
+    }
+
     public var isHapticFeedbackEnabled: Bool {
         get { hapticStrength > 0 }
         set { hapticStrength = newValue ? 2 : 0 }
@@ -211,7 +278,8 @@ public final class GestureConfiguration {
         self.showOverlay = defaults.object(forKey: Self.showOverlayKey) as? Bool ?? Self.defaultShowOverlay
         self.isCursorFreezeEnabled = defaults.object(forKey: Self.cursorFreezeEnabledKey) as? Bool ?? Self.defaultCursorFreezeEnabled
         self.hapticStrength = defaults.object(forKey: Self.hapticStrengthKey) as? Int ?? Self.defaultHapticStrength
-        self.isSwapSides = defaults.object(forKey: Self.swapSidesKey) as? Bool ?? Self.defaultSwapSides
+        let swap = defaults.object(forKey: Self.swapSidesKey) as? Bool ?? Self.defaultSwapSides
+        self.isSwapSides = swap
         self.edgeZoneHeightMode = defaults.object(forKey: Self.edgeZoneHeightModeKey) as? Int ?? Self.defaultEdgeZoneHeightMode
         self.isQuickMuteEnabled = defaults.object(forKey: Self.quickMuteEnabledKey) as? Bool ?? Self.defaultQuickMuteEnabled
         self.requireModifier = defaults.object(forKey: Self.requireModifierKey) as? Bool ?? Self.defaultRequireModifier
@@ -242,6 +310,36 @@ public final class GestureConfiguration {
         } else {
             self.bottomRightAction = Self.defaultBottomRightAction
         }
+
+        if let raw = defaults.string(forKey: Self.leftEdgeActionKey), let action = EdgeAction(rawValue: raw) {
+            self.leftEdgeAction = action
+        } else {
+            self.leftEdgeAction = swap ? .volume : Self.defaultLeftEdgeAction
+        }
+
+        if let raw = defaults.string(forKey: Self.rightEdgeActionKey), let action = EdgeAction(rawValue: raw) {
+            self.rightEdgeAction = action
+        } else {
+            self.rightEdgeAction = swap ? .brightness : Self.defaultRightEdgeAction
+        }
+
+        if let raw = defaults.string(forKey: Self.topEdgeActionKey), let action = EdgeAction(rawValue: raw) {
+            self.topEdgeAction = action
+        } else {
+            self.topEdgeAction = Self.defaultTopEdgeAction
+        }
+
+        if let raw = defaults.string(forKey: Self.bottomEdgeActionKey), let action = EdgeAction(rawValue: raw) {
+            self.bottomEdgeAction = action
+        } else {
+            self.bottomEdgeAction = Self.defaultBottomEdgeAction
+        }
+
+        let kSens = defaults.double(forKey: Self.keyboardSensitivityKey)
+        self.keyboardSensitivity = kSens > 0 ? kSens : Self.defaultKeyboardSensitivity
+
+        let nsSens = defaults.double(forKey: Self.nightShiftSensitivityKey)
+        self.nightShiftSensitivity = nsSens > 0 ? nsSens : Self.defaultNightShiftSensitivity
     }
 
     public func resetToDefaults() {
@@ -249,6 +347,8 @@ public final class GestureConfiguration {
         isVolumeEnabled = Self.defaultVolumeEnabled
         brightnessSensitivity = Self.defaultBrightnessSensitivity
         volumeSensitivity = Self.defaultVolumeSensitivity
+        keyboardSensitivity = Self.defaultKeyboardSensitivity
+        nightShiftSensitivity = Self.defaultNightShiftSensitivity
         edgeZoneWidth = Self.defaultEdgeZoneWidth
         showOverlay = Self.defaultShowOverlay
         isCursorFreezeEnabled = Self.defaultCursorFreezeEnabled
@@ -264,6 +364,10 @@ public final class GestureConfiguration {
         topRightAction = Self.defaultTopRightAction
         bottomLeftAction = Self.defaultBottomLeftAction
         bottomRightAction = Self.defaultBottomRightAction
+        leftEdgeAction = Self.defaultLeftEdgeAction
+        rightEdgeAction = Self.defaultRightEdgeAction
+        topEdgeAction = Self.defaultTopEdgeAction
+        bottomEdgeAction = Self.defaultBottomEdgeAction
     }
 }
 

@@ -5,11 +5,6 @@ import CoreGraphics
 public final class TrackpadGestureManager {
     public static let shared = TrackpadGestureManager()
 
-    private enum ControlType {
-        case brightness
-        case volume
-    }
-
     public enum TrackpadCorner: String {
         case topLeft
         case topRight
@@ -17,8 +12,16 @@ public final class TrackpadGestureManager {
         case bottomRight
     }
 
+    public enum TrackpadEdge: String {
+        case left
+        case right
+        case top
+        case bottom
+    }
+
     private struct ActiveGesture {
-        let control: ControlType
+        var action: EdgeAction
+        var isHorizontal: Bool
         let touchID: Int32
         let startX: Float
         let startY: Float
@@ -41,6 +44,8 @@ public final class TrackpadGestureManager {
     private let bridge = MultitouchSupportBridge()
     private let brightnessController = BrightnessController.shared
     private let volumeController = VolumeController.shared
+    private let keyboardController = KeyboardBrightnessController.shared
+    private let nightShiftController = NightShiftController.shared
     private let config = GestureConfiguration.shared
 
     private let queue = DispatchQueue(label: "in.anshulgarg.glide.gestures", qos: .userInteractive)
@@ -122,6 +127,9 @@ public final class TrackpadGestureManager {
     }
 
     private func cancelGesture() {
+        if activeGesture?.action == .nightShift {
+            nightShiftController.commit()
+        }
         activeGesture = nil
         unfreezeCursorIfNeeded()
     }
@@ -142,6 +150,7 @@ public final class TrackpadGestureManager {
         }
 
         let edgeWidth = Float(config.edgeZoneWidth)
+        let edgeHeight = Float(max(config.edgeZoneWidth * 1.6, 0.11))
 
         if var gesture = activeGesture {
             let tracked = touches.first(where: { $0.identifier == gesture.touchID })
@@ -173,7 +182,9 @@ public final class TrackpadGestureManager {
                 t.identifier != gesture.touchID &&
                 t.state == 4 &&
                 t.normalized.position.x > (edgeWidth * 1.5) &&
-                t.normalized.position.x < (1.0 - (edgeWidth * 1.5))
+                t.normalized.position.x < (1.0 - (edgeWidth * 1.5)) &&
+                t.normalized.position.y > (edgeHeight * 1.5) &&
+                t.normalized.position.y < (1.0 - (edgeHeight * 1.5))
             }
             if centerTouches.count >= 2 {
                 cancelGesture()
@@ -182,56 +193,91 @@ public final class TrackpadGestureManager {
 
             let x = touch.normalized.position.x
             let y = touch.normalized.position.y
-            gesture.lastX = x
 
             if !gesture.hasEngaged {
-                let verticalMovement = abs(y - gesture.startY)
-                let inwardMovement: Float = (gesture.startX < 0.5) ? (x - gesture.startX) : (gesture.startX - x)
+                let dx = abs(x - gesture.startX)
+                let dy = abs(y - gesture.startY)
 
-                // If user drifted inward into main trackpad area before vertical movement,
-                // cancel edge lock ONLY if this was not a corner start.
-                if !gesture.isCornerStart && inwardMovement > 0.05 {
+                // If starting from a corner region where both horizontal and vertical edges are active,
+                // dynamically resolve based on the user's initial slide direction!
+                if gesture.isCornerStart {
+                    let isTopActive = config.topEdgeAction != .none
+                    let isBottomActive = config.bottomEdgeAction != .none
+                    let isLeftActive = config.leftEdgeAction != .none
+                    let isRightActive = config.rightEdgeAction != .none
+
+                    if dx >= dy {
+                        if gesture.startY >= (1.0 - edgeHeight * 1.5) && isTopActive {
+                            gesture.action = config.topEdgeAction
+                            gesture.isHorizontal = true
+                        } else if gesture.startY <= (edgeHeight * 1.5) && isBottomActive {
+                            gesture.action = config.bottomEdgeAction
+                            gesture.isHorizontal = true
+                        }
+                    } else {
+                        if gesture.startX <= (edgeWidth * 1.5) && isLeftActive {
+                            gesture.action = config.leftEdgeAction
+                            gesture.isHorizontal = false
+                        } else if gesture.startX >= (1.0 - edgeWidth * 1.5) && isRightActive {
+                            gesture.action = config.rightEdgeAction
+                            gesture.isHorizontal = false
+                        }
+                    }
+                }
+
+                let primaryMovement = gesture.isHorizontal ? dx : dy
+                let crossMovement = gesture.isHorizontal ? dy : dx
+
+                // Only cancel if user drifted heavily inward toward center of trackpad
+                // without sliding along the rail.
+                if !gesture.isCornerStart && crossMovement > 0.12 && crossMovement > (primaryMovement * 1.6) {
                     cancelGesture()
                     return
                 }
 
-                if verticalMovement >= engagementThreshold {
+                if primaryMovement >= engagementThreshold {
                     gesture.hasEngaged = true
+                    gesture.lastX = x
                     gesture.lastY = y
+                    gesture.lastHapticValue = currentValue(for: gesture.action)
                     activeGesture = gesture
 
                     // Physical Force Touch click upon engagement (Actuation ID 6)
-                    if config.isHapticFeedbackEnabled {
+                    if config.isHapticFeedbackEnabled && gesture.action != .none {
                         bridge.performHaptic(actuationID: 6)
                     }
                 }
             }
 
-            if gesture.hasEngaged {
-                let deltaY = y - gesture.lastY
+            if gesture.hasEngaged && gesture.action != .none {
+                let deltaPos = gesture.isHorizontal ? (x - gesture.lastX) : (y - gesture.lastY)
+                gesture.lastX = x
                 gesture.lastY = y
 
-                if abs(deltaY) > 0.0001 {
+                if abs(deltaPos) > 0.0001 {
                     // Check for Fine Control: ⇧ Shift or ⌥ Option
                     let flags = CGEventSource.flagsState(.combinedSessionState)
                     let isFineControlModifier = flags.contains(.maskShift) || flags.contains(.maskAlternate)
                     let fineMultiplier: Float = (config.isFineControlEnabled && isFineControlModifier) ? 0.25 : 1.0
 
-                    switch gesture.control {
-                    case .brightness:
-                        guard config.isBrightnessEnabled else { return }
-                        let sensitivity = Float(config.brightnessSensitivity)
-                        let delta = deltaY * sensitivity * baseGain * fineMultiplier
-                        let newBrightness = brightnessController.adjustBrightness(by: delta)
+                    let sensitivity: Float
+                    switch gesture.action {
+                    case .brightness: sensitivity = Float(config.brightnessSensitivity)
+                    case .volume: sensitivity = Float(config.volumeSensitivity)
+                    case .keyboardBacklight: sensitivity = Float(config.keyboardSensitivity)
+                    case .nightShift: sensitivity = Float(config.nightShiftSensitivity)
+                    case .none: sensitivity = 1.0
+                    }
 
-                        // Ratchet micro-tick for every ~3.5% adjustment (Actuation ID 1)
+                    let delta = deltaPos * sensitivity * baseGain * fineMultiplier
+
+                    switch gesture.action {
+                    case .brightness:
+                        let newBrightness = brightnessController.adjustBrightness(by: delta)
                         if abs(newBrightness - gesture.lastHapticValue) >= 0.035 {
                             gesture.lastHapticValue = newBrightness
-                            if config.isHapticFeedbackEnabled {
-                                bridge.performHaptic(actuationID: 1)
-                            }
+                            if config.isHapticFeedbackEnabled { bridge.performHaptic(actuationID: 1) }
                         }
-
                         if config.showOverlay {
                             DispatchQueue.main.async {
                                 GestureOverlayController.shared.show(type: .brightness, value: newBrightness)
@@ -239,48 +285,76 @@ public final class TrackpadGestureManager {
                         }
 
                     case .volume:
-                        guard config.isVolumeEnabled else { return }
-                        let sensitivity = Float(config.volumeSensitivity)
-                        let delta = deltaY * sensitivity * baseGain * fineMultiplier
                         let newVolume = volumeController.adjustVolume(by: delta)
                         let isMuted = volumeController.isMuted()
-
-                        // Ratchet micro-tick for every ~3.5% adjustment (Actuation ID 1)
                         if abs(newVolume - gesture.lastHapticValue) >= 0.035 {
                             gesture.lastHapticValue = newVolume
-                            if config.isHapticFeedbackEnabled {
-                                bridge.performHaptic(actuationID: 1)
-                            }
+                            if config.isHapticFeedbackEnabled { bridge.performHaptic(actuationID: 1) }
                         }
-
                         if config.showOverlay {
                             DispatchQueue.main.async {
                                 GestureOverlayController.shared.show(type: .volume, value: newVolume, isMuted: isMuted)
                             }
                         }
+
+                    case .keyboardBacklight:
+                        let newKB = keyboardController.adjustBrightness(by: delta)
+                        if abs(newKB - gesture.lastHapticValue) >= 0.035 {
+                            gesture.lastHapticValue = newKB
+                            if config.isHapticFeedbackEnabled { bridge.performHaptic(actuationID: 1) }
+                        }
+                        if config.showOverlay {
+                            DispatchQueue.main.async {
+                                GestureOverlayController.shared.show(type: .keyboardBacklight, value: newKB)
+                            }
+                        }
+
+                    case .nightShift:
+                        let newWarmth = nightShiftController.adjustWarmth(by: delta)
+                        if abs(newWarmth - gesture.lastHapticValue) >= 0.035 {
+                            gesture.lastHapticValue = newWarmth
+                            if config.isHapticFeedbackEnabled { bridge.performHaptic(actuationID: 1) }
+                        }
+                        if config.showOverlay {
+                            DispatchQueue.main.async {
+                                GestureOverlayController.shared.show(type: .nightShift, value: newWarmth)
+                            }
+                        }
+
+                    case .none:
+                        break
                     }
                 }
 
                 activeGesture = gesture
             }
         } else {
-            // Idle state: Check if a finger lands strictly within the edge activation zone or a configured corner
+            // Idle state: Check if a finger lands strictly within an active edge zone or a configured corner
             let physicalTouches = touches.filter { $0.state >= 2 && $0.state <= 4 }
             guard physicalTouches.count >= 1 && physicalTouches.count <= 2 else { return }
 
-            let isConfiguredCorner: (MTTouch) -> Bool = { [weak self] t in
+            let isLeftActive = config.leftEdgeAction != .none
+            let isRightActive = config.rightEdgeAction != .none
+            let isTopActive = config.topEdgeAction != .none
+            let isBottomActive = config.bottomEdgeAction != .none
+
+            let isEdgeTouch: (MTTouch) -> Bool = { [weak self] t in
                 guard let self else { return false }
                 let px = t.normalized.position.x
                 let py = t.normalized.position.y
-                guard let c = self.cornerFor(x: px, y: py, edgeWidth: edgeWidth) else { return false }
-                return self.actionFor(corner: c) != .none
+
+                if isLeftActive && px <= edgeWidth { return true }
+                if isRightActive && px >= (1.0 - edgeWidth) { return true }
+                if isTopActive && py >= (1.0 - edgeHeight) { return true }
+                if isBottomActive && py <= edgeHeight { return true }
+
+                if let c = self.cornerFor(x: px, y: py, edgeWidth: edgeWidth) {
+                    return self.actionFor(corner: c) != .none
+                }
+                return false
             }
 
-            guard let touch = physicalTouches.first(where: {
-                $0.normalized.position.x <= edgeWidth ||
-                $0.normalized.position.x >= (1.0 - edgeWidth) ||
-                isConfiguredCorner($0)
-            }) else { return }
+            guard let touch = physicalTouches.first(where: isEdgeTouch) else { return }
 
             let x = touch.normalized.position.x
             let y = touch.normalized.position.y
@@ -297,48 +371,103 @@ public final class TrackpadGestureManager {
                 }
             }
 
-            // Check Active Height Zone mode
+            // Determine matching rails based on touch location
+            let inLeft = isLeftActive && x <= edgeWidth
+            let inRight = isRightActive && x >= (1.0 - edgeWidth)
+            let inTop = isTopActive && y >= (1.0 - edgeHeight)
+            let inBottom = isBottomActive && y <= edgeHeight
+
+            let detectedEdge: TrackpadEdge
+            let isHorizontal: Bool
+
+            if inTop && !inLeft && !inRight {
+                detectedEdge = .top
+                isHorizontal = true
+            } else if inBottom && !inLeft && !inRight {
+                detectedEdge = .bottom
+                isHorizontal = true
+            } else if inLeft && !inTop && !inBottom {
+                detectedEdge = .left
+                isHorizontal = false
+            } else if inRight && !inTop && !inBottom {
+                detectedEdge = .right
+                isHorizontal = false
+            } else if inTop || inBottom {
+                // In corner near top or bottom rail:
+                // Check distance to horizontal rail vs vertical rail
+                let distHoriz = inTop ? (1.0 - y) : y
+                let distVert = (x <= 0.5) ? x : (1.0 - x)
+                if distHoriz <= distVert {
+                    detectedEdge = inTop ? .top : .bottom
+                    isHorizontal = true
+                } else {
+                    detectedEdge = (x <= 0.5) ? .left : .right
+                    isHorizontal = false
+                }
+            } else if inLeft || inRight {
+                detectedEdge = inLeft ? .left : .right
+                isHorizontal = false
+            } else if isCornerActionConfigured {
+                // Landed in a configured corner without an active edge slide on this border
+                detectedEdge = (x <= 0.5) ? .left : .right
+                isHorizontal = false
+            } else {
+                return
+            }
+
+            // Check Active Height Zone mode (applies ONLY to vertical side rails)
             let heightMode = config.edgeZoneHeightMode
-            if !isCornerActionConfigured {
+            if !isHorizontal && !isCornerActionConfigured {
                 if heightMode == 1 && y > 0.55 { return }
                 if heightMode == 2 && y > 0.30 { return }
             }
 
-            let isLeft = x <= 0.5
-            let isSwap = config.isSwapSides
+            let edgeAction = edgeActionFor(edge: detectedEdge)
+            guard edgeAction != .none || isCornerActionConfigured else { return }
 
-            // Determine target control based on edge side and swap setting
-            let targetControl: ControlType
-            if isLeft {
-                targetControl = isSwap ? .volume : .brightness
-            } else {
-                targetControl = isSwap ? .brightness : .volume
-            }
-
-            let isEnabled = (targetControl == .brightness) ? config.isBrightnessEnabled : config.isVolumeEnabled
-            guard isEnabled || isCornerActionConfigured else { return }
-
-            let initialValue = (targetControl == .brightness) ? brightnessController.currentBrightness() : volumeController.currentVolume()
-
+            let initialVal = currentValue(for: edgeAction)
             let now = ProcessInfo.processInfo.systemUptime
+
             activeGesture = ActiveGesture(
-                control: targetControl,
+                action: edgeAction,
+                isHorizontal: isHorizontal,
                 touchID: touch.identifier,
                 startX: x,
                 startY: y,
                 lastX: x,
                 lastY: y,
                 hasEngaged: false,
-                lastHapticValue: initialValue,
-                isCornerStart: isCornerActionConfigured,
+                lastHapticValue: initialVal,
+                isCornerStart: isCornerActionConfigured || ((inTop || inBottom) && (inLeft || inRight)),
                 initialCorner: detectedCorner,
                 touchStartTime: now
             )
 
             // Freeze cursor immediately so the pointer stays rock-solid
-            if config.isCursorFreezeEnabled {
+            if config.isCursorFreezeEnabled && edgeAction != .none {
                 freezeCursor()
             }
+        }
+    }
+
+    // MARK: - Edge Helpers
+
+    private func edgeActionFor(edge: TrackpadEdge) -> EdgeAction {
+        switch edge {
+        case .left: return config.leftEdgeAction
+        case .right: return config.rightEdgeAction
+        case .top: return config.topEdgeAction
+        case .bottom: return config.bottomEdgeAction
+        }
+    }
+
+    private func currentValue(for action: EdgeAction) -> Float {
+        switch action {
+        case .none: return 0.5
+        case .brightness: return brightnessController.currentBrightness()
+        case .volume: return volumeController.currentVolume()
+        case .keyboardBacklight: return keyboardController.currentBrightness()
+        case .nightShift: return nightShiftController.currentWarmth()
         }
     }
 

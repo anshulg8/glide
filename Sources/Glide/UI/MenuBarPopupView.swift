@@ -62,6 +62,8 @@ public struct MenuBarPopupView: View {
 
     @State private var brightnessVal: Float = BrightnessController.shared.currentBrightness()
     @State private var volumeVal: Float = VolumeController.shared.currentVolume()
+    @State private var keyboardVal: Float = KeyboardBrightnessController.shared.currentBrightness()
+    @State private var nightShiftVal: Float = NightShiftController.shared.currentWarmth()
     @State private var isMuted: Bool = VolumeController.shared.isMuted()
     @State private var showSettings: Bool = false
     @State private var showQuitConfirmation: Bool = false
@@ -85,12 +87,16 @@ public struct MenuBarPopupView: View {
         .onReceive(timer) { _ in
             brightnessVal = BrightnessController.shared.currentBrightness()
             volumeVal = VolumeController.shared.currentVolume()
+            keyboardVal = KeyboardBrightnessController.shared.currentBrightness()
+            nightShiftVal = NightShiftController.shared.currentWarmth()
             isMuted = VolumeController.shared.isMuted()
         }
         .onAppear {
             showSettings = false
             brightnessVal = BrightnessController.shared.currentBrightness()
             volumeVal = VolumeController.shared.currentVolume()
+            keyboardVal = KeyboardBrightnessController.shared.currentBrightness()
+            nightShiftVal = NightShiftController.shared.currentWarmth()
             isMuted = VolumeController.shared.isMuted()
         }
         .onDisappear {
@@ -122,6 +128,30 @@ public struct MenuBarPopupView: View {
         case "dark": return .dark
         default: return nil
         }
+    }
+
+    private var hasKeyboardEdge: Bool {
+        config.leftEdgeAction == .keyboardBacklight ||
+        config.rightEdgeAction == .keyboardBacklight ||
+        config.topEdgeAction == .keyboardBacklight ||
+        config.bottomEdgeAction == .keyboardBacklight
+    }
+
+    private var hasNightShiftEdge: Bool {
+        config.leftEdgeAction == .nightShift ||
+        config.rightEdgeAction == .nightShift ||
+        config.topEdgeAction == .nightShift ||
+        config.bottomEdgeAction == .nightShift
+    }
+
+    private var edgeSummaryText: String {
+        var parts: [String] = []
+        if config.leftEdgeAction != .none { parts.append("L: \(config.leftEdgeAction.displayName)") }
+        if config.rightEdgeAction != .none { parts.append("R: \(config.rightEdgeAction.displayName)") }
+        if config.topEdgeAction != .none { parts.append("T: \(config.topEdgeAction.displayName)") }
+        if config.bottomEdgeAction != .none { parts.append("B: \(config.bottomEdgeAction.displayName)") }
+        if parts.isEmpty { return "All edges off" }
+        return parts.joined(separator: " • ")
     }
 
     private var mainContent: some View {
@@ -198,6 +228,68 @@ public struct MenuBarPopupView: View {
                         accentColor: Color(red: 0.2, green: 0.55, blue: 0.95)
                     )
                 }
+
+                // Keyboard Backlight Slider Row (if configured on an edge or supported)
+                if hasKeyboardEdge || KeyboardBrightnessController.shared.isSupported {
+                    VStack(spacing: 6) {
+                        HStack {
+                            HStack(spacing: 6) {
+                                Image(systemName: "keyboard.fill")
+                                    .font(.system(size: 12, weight: .bold))
+                                    .foregroundColor(Color(red: 0.15, green: 0.75, blue: 0.85))
+                                Text("KEYBOARD")
+                                    .font(.system(size: 11, weight: .bold))
+                                    .foregroundColor(.secondary)
+                            }
+                            Spacer()
+                            Text("\(Int(round(keyboardVal * 100)))%")
+                                .font(.system(size: 12, weight: .bold, design: .monospaced))
+                                .foregroundColor(.primary)
+                        }
+
+                        HorizontalControlSlider(
+                            value: Binding(
+                                get: { Double(keyboardVal) },
+                                set: { newValue in
+                                    let fVal = Float(newValue)
+                                    keyboardVal = KeyboardBrightnessController.shared.setBrightness(fVal)
+                                }
+                            ),
+                            accentColor: Color(red: 0.15, green: 0.75, blue: 0.85)
+                        )
+                    }
+                }
+
+                // Night Shift Warmth Slider Row (if configured on an edge or supported)
+                if hasNightShiftEdge || NightShiftController.shared.isSupported {
+                    VStack(spacing: 6) {
+                        HStack {
+                            HStack(spacing: 6) {
+                                Image(systemName: "sun.horizon.fill")
+                                    .font(.system(size: 12, weight: .bold))
+                                    .foregroundColor(Color(red: 1.0, green: 0.58, blue: 0.16))
+                                Text("WARMTH")
+                                    .font(.system(size: 11, weight: .bold))
+                                    .foregroundColor(.secondary)
+                            }
+                            Spacer()
+                            Text("\(Int(round(nightShiftVal * 100)))%")
+                                .font(.system(size: 12, weight: .bold, design: .monospaced))
+                                .foregroundColor(.primary)
+                        }
+
+                        HorizontalControlSlider(
+                            value: Binding(
+                                get: { Double(nightShiftVal) },
+                                set: { newValue in
+                                    let fVal = Float(newValue)
+                                    nightShiftVal = NightShiftController.shared.setWarmth(fVal)
+                                }
+                            ),
+                            accentColor: Color(red: 1.0, green: 0.58, blue: 0.16)
+                        )
+                    }
+                }
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 14)
@@ -215,34 +307,37 @@ public struct MenuBarPopupView: View {
             // Feature Rows & Sliders
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(spacing: 15) {
-                    // Haptic Feedback Row
-                    HStack(spacing: 10) {
-                        Image(systemName: "hand.tap.fill")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundColor(.white)
-                            .frame(width: 28, height: 28)
-                            .background(Color.glideAccent)
-                            .clipShape(Circle())
+                    // Edge Slide Gestures Row
+                    Button(action: {
+                        showSettings = true
+                    }) {
+                        HStack(spacing: 10) {
+                            Image(systemName: "slider.vertical.3")
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundColor(.white)
+                                .frame(width: 28, height: 28)
+                                .background(Color.glideAccent)
+                                .clipShape(Circle())
 
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Haptic Feedback")
-                                .font(.system(size: 13, weight: .medium))
-                            Text("Clicks as you slide")
-                                .font(.system(size: 11))
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Edge Slide Gestures")
+                                    .font(.system(size: 13, weight: .medium))
+                                    .foregroundColor(.primary)
+                                Text(edgeSummaryText)
+                                    .font(.system(size: 11))
+                                    .foregroundColor(.secondary)
+                                    .lineLimit(1)
+                                    .truncationMode(.tail)
+                            }
+
+                            Spacer()
+
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 11, weight: .semibold))
                                 .foregroundColor(.secondary)
                         }
-
-                        Spacer()
-
-                        Picker("", selection: $config.hapticStrength) {
-                            Text("Strong").tag(2)
-                            Text("Subtle").tag(1)
-                            Text("Off").tag(0)
-                        }
-                        .labelsHidden()
-                        .pickerStyle(.menu)
-                        .frame(width: 90)
                     }
+                    .buttonStyle(.plain)
 
                     // Corner Double-Taps Row
                     Button(action: {
@@ -274,52 +369,33 @@ public struct MenuBarPopupView: View {
                     }
                     .buttonStyle(.plain)
 
-                    // Brightness Toggle
+                    // Haptic Feedback Row
                     HStack(spacing: 10) {
-                        Image(systemName: "sun.max.fill")
+                        Image(systemName: "waveform")
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundColor(.white)
                             .frame(width: 28, height: 28)
-                            .background(Color(red: 0.95, green: 0.58, blue: 0.15))
+                            .background(Color.glideAccent)
                             .clipShape(Circle())
 
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("Brightness Control")
+                            Text("Haptic Feedback")
                                 .font(.system(size: 13, weight: .medium))
-                            Text(config.isSwapSides ? "Slide along right edge" : "Slide along left edge")
+                            Text("Clicks as you slide")
                                 .font(.system(size: 11))
                                 .foregroundColor(.secondary)
                         }
 
                         Spacer()
 
-                        Toggle("", isOn: $config.isBrightnessEnabled)
-                            .labelsHidden()
-                            .toggleStyle(SwitchToggleStyle(tint: Color.glideAccent))
-                    }
-
-                    // Volume Toggle
-                    HStack(spacing: 10) {
-                        Image(systemName: "speaker.wave.2.fill")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundColor(.white)
-                            .frame(width: 28, height: 28)
-                            .background(Color(red: 0.2, green: 0.55, blue: 0.95))
-                            .clipShape(Circle())
-
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Volume Control")
-                                .font(.system(size: 13, weight: .medium))
-                            Text(config.isSwapSides ? "Slide along left edge" : "Slide along right edge")
-                                .font(.system(size: 11))
-                                .foregroundColor(.secondary)
+                        Picker("", selection: $config.hapticStrength) {
+                            Text("Strong").tag(2)
+                            Text("Subtle").tag(1)
+                            Text("Off").tag(0)
                         }
-
-                        Spacer()
-
-                        Toggle("", isOn: $config.isVolumeEnabled)
-                            .labelsHidden()
-                            .toggleStyle(SwitchToggleStyle(tint: Color.glideAccent))
+                        .labelsHidden()
+                        .pickerStyle(.menu)
+                        .frame(width: 90)
                     }
 
                     Divider()

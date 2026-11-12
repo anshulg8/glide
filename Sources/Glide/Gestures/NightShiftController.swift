@@ -1,0 +1,132 @@
+import Foundation
+import ObjectiveC
+
+/// Controls macOS Night Shift warmth / color temperature via CoreBrightness framework.
+public final class NightShiftController {
+    public static let shared = NightShiftController()
+
+    private typealias GetStrengthFunc = @convention(c) (AnyObject, Selector, UnsafeMutablePointer<Float>) -> Bool
+    private typealias SetStrengthFunc = @convention(c) (AnyObject, Selector, Float, Bool) -> Bool
+    private typealias SetActiveFunc = @convention(c) (AnyObject, Selector, Bool) -> Bool
+    private typealias GetStatusFunc = @convention(c) (AnyObject, Selector, UnsafeMutableRawPointer) -> Bool
+
+    private var client: AnyObject?
+    private var getStrengthFn: GetStrengthFunc?
+    private var setStrengthFn: SetStrengthFunc?
+    private var setActiveFn: SetActiveFunc?
+    private var getStatusFn: GetStatusFunc?
+
+    private var getStrengthSel: Selector?
+    private var setStrengthSel: Selector?
+    private var setActiveSel: Selector?
+    private var getStatusSel: Selector?
+
+    private var currentLevel: Float = 0.5
+    private var isNightShiftActive: Bool = false
+
+    private init() {
+        loadCoreBrightness()
+        syncInitialState()
+    }
+
+    private func loadCoreBrightness() {
+        guard dlopen("/System/Library/PrivateFrameworks/CoreBrightness.framework/CoreBrightness", RTLD_LAZY) != nil else {
+            return
+        }
+        guard let cls = NSClassFromString("CBBlueLightClient") as? NSObject.Type else {
+            return
+        }
+        let inst = cls.init()
+        self.client = inst
+
+        let gSel = NSSelectorFromString("getStrength:")
+        let sSel = NSSelectorFromString("setStrength:commit:")
+        let aSel = NSSelectorFromString("setActive:")
+        let stSel = NSSelectorFromString("getBlueLightStatus:")
+
+        self.getStrengthSel = gSel
+        self.setStrengthSel = sSel
+        self.setActiveSel = aSel
+        self.getStatusSel = stSel
+
+        if let m = class_getInstanceMethod(cls, gSel) {
+            getStrengthFn = unsafeBitCast(method_getImplementation(m), to: GetStrengthFunc.self)
+        }
+        if let m = class_getInstanceMethod(cls, sSel) {
+            setStrengthFn = unsafeBitCast(method_getImplementation(m), to: SetStrengthFunc.self)
+        }
+        if let m = class_getInstanceMethod(cls, aSel) {
+            setActiveFn = unsafeBitCast(method_getImplementation(m), to: SetActiveFunc.self)
+        }
+        if let m = class_getInstanceMethod(cls, stSel) {
+            getStatusFn = unsafeBitCast(method_getImplementation(m), to: GetStatusFunc.self)
+        }
+    }
+
+    private func syncInitialState() {
+        guard let client, let getFn = getStrengthFn, let getSel = getStrengthSel else { return }
+        var strength: Float = 0
+        if getFn(client, getSel, &strength) {
+            currentLevel = max(0.0, min(1.0, strength))
+        }
+        if let fn = getStatusFn, let sel = getStatusSel {
+            var buf = [UInt8](repeating: 0, count: 64)
+            if fn(client, sel, &buf) {
+                isNightShiftActive = (buf[0] != 0)
+            }
+        }
+        if !isNightShiftActive {
+            currentLevel = 0.0
+        }
+    }
+
+    public var isSupported: Bool {
+        client != nil && getStrengthFn != nil && setStrengthFn != nil && setActiveFn != nil
+    }
+
+    /// Reads current Night Shift warmth level (0.0 ... 1.0).
+    public func currentWarmth() -> Float {
+        return currentLevel
+    }
+
+    /// Sets Night Shift warmth (0.0 ... 1.0).
+    @discardableResult
+    public func setWarmth(_ value: Float) -> Float {
+        let clamped = max(0.0, min(1.0, value))
+        currentLevel = clamped
+
+        guard let client, let setFn = setStrengthFn, let setSel = setStrengthSel else {
+            return clamped
+        }
+
+        if clamped <= 0.01 {
+            if isNightShiftActive, let aFn = setActiveFn, let aSel = setActiveSel {
+                _ = aFn(client, aSel, false)
+                isNightShiftActive = false
+            }
+            _ = setFn(client, setSel, 0.0, false)
+            currentLevel = 0.0
+            return 0.0
+        } else {
+            if !isNightShiftActive, let aFn = setActiveFn, let aSel = setActiveSel {
+                _ = aFn(client, aSel, true)
+                isNightShiftActive = true
+            }
+            _ = setFn(client, setSel, clamped, false)
+            return clamped
+        }
+    }
+
+    /// Adjusts Night Shift warmth by relative delta.
+    @discardableResult
+    public func adjustWarmth(by delta: Float) -> Float {
+        let target = currentLevel + delta
+        return setWarmth(target)
+    }
+
+    /// Flushes and commits current warmth setting to persistent preferences.
+    public func commit() {
+        guard let client, let setFn = setStrengthFn, let setSel = setStrengthSel else { return }
+        _ = setFn(client, setSel, currentLevel, true)
+    }
+}
