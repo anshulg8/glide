@@ -2,6 +2,43 @@ import Foundation
 import SwiftUI
 import ServiceManagement
 
+/// Actions triggered by double-tapping trackpad corners.
+public enum CornerAction: String, CaseIterable, Identifiable, Codable {
+    case none = "none"
+    case muteVolume = "mute_volume"
+    case muteMic = "mute_mic"
+    case playPause = "play_pause"
+    case nextTrack = "next_track"
+    case previousTrack = "previous_track"
+    case lockScreen = "lock_screen"
+
+    public var id: String { rawValue }
+
+    public var displayName: String {
+        switch self {
+        case .none: return "Off"
+        case .muteVolume: return "Mute Volume"
+        case .muteMic: return "Mute Mic"
+        case .playPause: return "Play / Pause"
+        case .nextTrack: return "Next Track"
+        case .previousTrack: return "Previous Track"
+        case .lockScreen: return "Lock Screen"
+        }
+    }
+
+    public var iconName: String {
+        switch self {
+        case .none: return "slash.circle"
+        case .muteVolume: return "speaker.slash.fill"
+        case .muteMic: return "mic.slash.fill"
+        case .playPause: return "playpause.fill"
+        case .nextTrack: return "forward.fill"
+        case .previousTrack: return "backward.fill"
+        case .lockScreen: return "lock.fill"
+        }
+    }
+}
+
 /// Persistent user configuration for Glide trackpad gestures.
 @Observable
 public final class GestureConfiguration {
@@ -23,6 +60,10 @@ public final class GestureConfiguration {
     public static let fineControlEnabledKey = "glide_fine_control_enabled"
     public static let appearanceKey = "glide_appearance" // "system", "light", "dark"
     public static let autoCheckUpdatesKey = "glide_auto_check_updates"
+    public static let topLeftActionKey = "glide_top_left_action"
+    public static let topRightActionKey = "glide_top_right_action"
+    public static let bottomLeftActionKey = "glide_bottom_left_action"
+    public static let bottomRightActionKey = "glide_bottom_right_action"
 
     // MARK: - Defaults
     public static let defaultBrightnessEnabled: Bool = true
@@ -40,6 +81,10 @@ public final class GestureConfiguration {
     public static let defaultFineControlEnabled: Bool = true
     public static let defaultAppearance: String = "system"
     public static let defaultAutoCheckUpdates: Bool = true
+    public static let defaultTopLeftAction: CornerAction = .muteMic
+    public static let defaultTopRightAction: CornerAction = .muteVolume
+    public static let defaultBottomLeftAction: CornerAction = .playPause
+    public static let defaultBottomRightAction: CornerAction = .none
 
     // MARK: - Observable Properties with UserDefaults backing
 
@@ -106,6 +151,22 @@ public final class GestureConfiguration {
         didSet { UserDefaults.standard.set(autoCheckUpdates, forKey: Self.autoCheckUpdatesKey) }
     }
 
+    public var topLeftAction: CornerAction {
+        didSet { UserDefaults.standard.set(topLeftAction.rawValue, forKey: Self.topLeftActionKey) }
+    }
+
+    public var topRightAction: CornerAction {
+        didSet { UserDefaults.standard.set(topRightAction.rawValue, forKey: Self.topRightActionKey) }
+    }
+
+    public var bottomLeftAction: CornerAction {
+        didSet { UserDefaults.standard.set(bottomLeftAction.rawValue, forKey: Self.bottomLeftActionKey) }
+    }
+
+    public var bottomRightAction: CornerAction {
+        didSet { UserDefaults.standard.set(bottomRightAction.rawValue, forKey: Self.bottomRightActionKey) }
+    }
+
     public var isHapticFeedbackEnabled: Bool {
         get { hapticStrength > 0 }
         set { hapticStrength = newValue ? 2 : 0 }
@@ -157,6 +218,30 @@ public final class GestureConfiguration {
         self.isFineControlEnabled = defaults.object(forKey: Self.fineControlEnabledKey) as? Bool ?? Self.defaultFineControlEnabled
         self.appearanceMode = defaults.string(forKey: Self.appearanceKey) ?? Self.defaultAppearance
         self.autoCheckUpdates = defaults.object(forKey: Self.autoCheckUpdatesKey) as? Bool ?? Self.defaultAutoCheckUpdates
+
+        if let raw = defaults.string(forKey: Self.topLeftActionKey), let action = CornerAction(rawValue: raw) {
+            self.topLeftAction = action
+        } else {
+            self.topLeftAction = Self.defaultTopLeftAction
+        }
+
+        if let raw = defaults.string(forKey: Self.topRightActionKey), let action = CornerAction(rawValue: raw) {
+            self.topRightAction = action
+        } else {
+            self.topRightAction = Self.defaultTopRightAction
+        }
+
+        if let raw = defaults.string(forKey: Self.bottomLeftActionKey), let action = CornerAction(rawValue: raw) {
+            self.bottomLeftAction = action
+        } else {
+            self.bottomLeftAction = Self.defaultBottomLeftAction
+        }
+
+        if let raw = defaults.string(forKey: Self.bottomRightActionKey), let action = CornerAction(rawValue: raw) {
+            self.bottomRightAction = action
+        } else {
+            self.bottomRightAction = Self.defaultBottomRightAction
+        }
     }
 
     public func resetToDefaults() {
@@ -175,6 +260,10 @@ public final class GestureConfiguration {
         isFineControlEnabled = Self.defaultFineControlEnabled
         appearanceMode = Self.defaultAppearance
         autoCheckUpdates = Self.defaultAutoCheckUpdates
+        topLeftAction = Self.defaultTopLeftAction
+        topRightAction = Self.defaultTopRightAction
+        bottomLeftAction = Self.defaultBottomLeftAction
+        bottomRightAction = Self.defaultBottomRightAction
     }
 }
 

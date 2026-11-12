@@ -4,25 +4,32 @@ import SwiftUI
 public enum GestureIndicatorType {
     case brightness
     case volume
+    case microphone(isMuted: Bool)
+    case media(title: String, icon: String)
 }
 
 final class GestureOverlayModel: ObservableObject {
     @Published var type: GestureIndicatorType = .brightness
     @Published var value: Float = 0.5
     @Published var isMuted: Bool = false
+    @Published var mediaTitle: String = ""
+    @Published var mediaIcon: String = ""
 }
 
 struct GestureOverlayView: View {
     @ObservedObject var model: GestureOverlayModel
 
+    var isDiscreteAction: Bool {
+        switch model.type {
+        case .microphone, .media: return true
+        default: return false
+        }
+    }
+
     var iconName: String {
         switch model.type {
         case .brightness:
-            if model.value < 0.25 {
-                return "sun.min.fill"
-            } else {
-                return "sun.max.fill"
-            }
+            return model.value < 0.25 ? "sun.min.fill" : "sun.max.fill"
         case .volume:
             if model.isMuted || model.value <= 0.001 {
                 return "speaker.slash.fill"
@@ -33,6 +40,10 @@ struct GestureOverlayView: View {
             } else {
                 return "speaker.wave.3.fill"
             }
+        case .microphone(let isMuted):
+            return isMuted ? "mic.slash.fill" : "mic.fill"
+        case .media(_, let icon):
+            return icon
         }
     }
 
@@ -42,6 +53,10 @@ struct GestureOverlayView: View {
             return Color.orange
         case .volume:
             return Color.blue
+        case .microphone(let isMuted):
+            return isMuted ? Color.red : Color.green
+        case .media:
+            return Color.glideAccent
         }
     }
 
@@ -49,39 +64,71 @@ struct GestureOverlayView: View {
         switch model.type {
         case .brightness: return "Brightness"
         case .volume: return model.isMuted ? "Muted" : "Volume"
+        case .microphone(let isMuted): return isMuted ? "Muted" : "Active"
+        case .media(let title, _): return title
+        }
+    }
+
+    var subtitle: String {
+        switch model.type {
+        case .brightness: return "Brightness"
+        case .volume: return "Volume"
+        case .microphone: return "Microphone"
+        case .media: return "Media"
         }
     }
 
     var body: some View {
-        HStack(spacing: 14) {
-            Image(systemName: iconName)
-                .font(.system(size: 20, weight: .semibold))
-                .foregroundColor(accentColor)
-                .frame(width: 26, height: 26)
+        Group {
+            if isDiscreteAction {
+                HStack(spacing: 14) {
+                    Image(systemName: iconName)
+                        .font(.system(size: 20, weight: .semibold))
+                        .foregroundColor(accentColor)
+                        .frame(width: 26, height: 26)
 
-            VStack(alignment: .leading, spacing: 5) {
-                HStack {
-                    Text(title)
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundColor(.secondary)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(subtitle)
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundColor(.secondary)
+                        Text(title)
+                            .font(.system(size: 13, weight: .bold))
+                            .foregroundColor(.primary)
+                    }
                     Spacer()
-                    Text("\(Int(round(model.value * 100)))%")
-                        .font(.system(size: 11, weight: .bold, design: .monospaced))
-                        .foregroundColor(.primary)
                 }
+            } else {
+                HStack(spacing: 14) {
+                    Image(systemName: iconName)
+                        .font(.system(size: 20, weight: .semibold))
+                        .foregroundColor(accentColor)
+                        .frame(width: 26, height: 26)
 
-                GeometryReader { geo in
-                    ZStack(alignment: .leading) {
-                        Capsule()
-                            .fill(Color.primary.opacity(0.12))
-                            .frame(height: 6)
+                    VStack(alignment: .leading, spacing: 5) {
+                        HStack {
+                            Text(title)
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundColor(.secondary)
+                            Spacer()
+                            Text("\(Int(round(model.value * 100)))%")
+                                .font(.system(size: 11, weight: .bold, design: .monospaced))
+                                .foregroundColor(.primary)
+                        }
 
-                        Capsule()
-                            .fill(accentColor)
-                            .frame(width: max(6, geo.size.width * CGFloat(max(0, min(1, model.value)))), height: 6)
+                        GeometryReader { geo in
+                            ZStack(alignment: .leading) {
+                                Capsule()
+                                    .fill(Color.primary.opacity(0.12))
+                                    .frame(height: 6)
+
+                                Capsule()
+                                    .fill(accentColor)
+                                    .frame(width: max(6, geo.size.width * CGFloat(max(0, min(1, model.value)))), height: 6)
+                            }
+                        }
+                        .frame(height: 6)
                     }
                 }
-                .frame(height: 6)
             }
         }
         .padding(.horizontal, 16)
@@ -140,7 +187,25 @@ public final class GestureOverlayController {
         model.type = type
         model.value = value
         model.isMuted = isMuted
+        presentPanel()
+    }
 
+    public func showMic(isMuted: Bool) {
+        guard GestureConfiguration.shared.showOverlay else { return }
+        model.type = .microphone(isMuted: isMuted)
+        model.isMuted = isMuted
+        presentPanel()
+    }
+
+    public func showMedia(title: String, icon: String) {
+        guard GestureConfiguration.shared.showOverlay else { return }
+        model.type = .media(title: title, icon: icon)
+        model.mediaTitle = title
+        model.mediaIcon = icon
+        presentPanel()
+    }
+
+    private func presentPanel() {
         guard let panel else { return }
 
         // Position overlay on screen that contains the mouse pointer

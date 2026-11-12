@@ -244,29 +244,35 @@ public struct MenuBarPopupView: View {
                         .frame(width: 90)
                     }
 
-                    // Quick Mute Row
-                    HStack(spacing: 10) {
-                        Image(systemName: "speaker.slash.fill")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundColor(.white)
-                            .frame(width: 28, height: 28)
-                            .background(Color.glideAccent)
-                            .clipShape(Circle())
+                    // Corner Double-Taps Row
+                    Button(action: {
+                        showSettings = true
+                    }) {
+                        HStack(spacing: 10) {
+                            Image(systemName: "hand.tap.fill")
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundColor(.white)
+                                .frame(width: 28, height: 28)
+                                .background(Color.glideAccent)
+                                .clipShape(Circle())
 
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Quick Mute")
-                                .font(.system(size: 13, weight: .medium))
-                            Text(config.isSwapSides ? "Double-tap the top-left corner" : "Double-tap the top-right corner")
-                                .font(.system(size: 11))
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Corner Double-Taps")
+                                    .font(.system(size: 13, weight: .medium))
+                                    .foregroundColor(.primary)
+                                Text("Mic, Volume, Media & Lock")
+                                    .font(.system(size: 11))
+                                    .foregroundColor(.secondary)
+                            }
+
+                            Spacer()
+
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 11, weight: .semibold))
                                 .foregroundColor(.secondary)
                         }
-
-                        Spacer()
-
-                        Toggle("", isOn: $config.isQuickMuteEnabled)
-                            .labelsHidden()
-                            .toggleStyle(SwitchToggleStyle(tint: Color.glideAccent))
                     }
+                    .buttonStyle(.plain)
 
                     // Brightness Toggle
                     HStack(spacing: 10) {

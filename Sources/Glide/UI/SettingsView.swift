@@ -78,6 +78,22 @@ public struct SettingsView: View {
 
                 Divider()
 
+                // Section: Corner Double-Taps
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Corner Double-Taps")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundColor(.secondary)
+
+                    VStack(spacing: 10) {
+                        CornerPickerRow(cornerTitle: "Top-Left", action: $config.topLeftAction)
+                        CornerPickerRow(cornerTitle: "Top-Right", action: $config.topRightAction)
+                        CornerPickerRow(cornerTitle: "Bottom-Left", action: $config.bottomLeftAction)
+                        CornerPickerRow(cornerTitle: "Bottom-Right", action: $config.bottomRightAction)
+                    }
+                }
+
+                Divider()
+
                 // Section: While Sliding
                 VStack(alignment: .leading, spacing: 8) {
                     Text("While Sliding")
@@ -305,6 +321,38 @@ private struct SettingsRow<Trailing: View>: View {
 
             trailing
                 .fixedSize()
+        }
+    }
+}
+
+private struct CornerPickerRow: View {
+    let cornerTitle: String
+    @Binding var action: CornerAction
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: action.iconName)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundColor(.white)
+                .frame(width: 28, height: 28)
+                .background(action == .none ? Color.secondary.opacity(0.35) : Color.glideAccent)
+                .clipShape(Circle())
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(cornerTitle)
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundColor(.primary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            Picker("", selection: $action) {
+                ForEach(CornerAction.allCases) { opt in
+                    Text(opt.displayName).tag(opt)
+                }
+            }
+            .labelsHidden()
+            .pickerStyle(.menu)
+            .frame(width: 145)
         }
     }
 }

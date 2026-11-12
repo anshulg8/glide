@@ -10,20 +10,32 @@ public final class TrackpadGestureManager {
         case volume
     }
 
+    public enum TrackpadCorner: String {
+        case topLeft
+        case topRight
+        case bottomLeft
+        case bottomRight
+    }
+
     private struct ActiveGesture {
         let control: ControlType
         let touchID: Int32
         let startX: Float
         let startY: Float
+        var lastX: Float
         var lastY: Float
         var hasEngaged: Bool
         var lastHapticValue: Float
+        let isCornerStart: Bool
+        let initialCorner: TrackpadCorner?
+        let touchStartTime: TimeInterval
     }
 
     private struct TapRecord {
         let time: TimeInterval
         let x: Float
         let y: Float
+        let corner: TrackpadCorner
     }
 
     private let bridge = MultitouchSupportBridge()
@@ -132,41 +144,53 @@ public final class TrackpadGestureManager {
         let edgeWidth = Float(config.edgeZoneWidth)
 
         if var gesture = activeGesture {
-            // Check if our tracked finger is still present on the surface
-            guard let tracked = touches.first(where: { $0.identifier == gesture.touchID }) else {
+            let tracked = touches.first(where: { $0.identifier == gesture.touchID })
+
+            // Finger lifted (state 0 / 5 / 7) OR finger disappeared from the frame callback
+            let isLifted = (tracked == nil) || (tracked!.state == 0 || tracked!.state >= 5)
+            if isLifted {
+                let now = ProcessInfo.processInfo.systemUptime
+                let touchDuration = now - gesture.touchStartTime
+                let endX = tracked?.normalized.position.x ?? gesture.lastX
+                let endY = tracked?.normalized.position.y ?? gesture.lastY
+                let totalTravel = hypot(endX - gesture.startX, endY - gesture.startY)
+
+                let isDefiniteTap = gesture.isCornerStart && touchDuration < 0.45 && totalTravel < 0.08
+                if isDefiniteTap || !gesture.hasEngaged {
+                    checkCornerTap(x: endX, y: endY, initialCorner: gesture.initialCorner)
+                }
                 cancelGesture()
                 return
             }
 
-            // Finger lifted or stopped touching (state 0 = NotTouching, 5 = BreakTouch, 7 = OutOfRange)
-            if tracked.state == 0 || tracked.state >= 5 {
-                checkQuickTap(touch: tracked, wasEngaged: gesture.hasEngaged)
+            guard let touch = tracked else {
                 cancelGesture()
                 return
             }
 
             // Check if user is doing a deliberate multi-finger gesture in the body of the trackpad
-            let centerTouches = touches.filter { touch in
-                touch.identifier != gesture.touchID &&
-                touch.state == 4 &&
-                touch.normalized.position.x > (edgeWidth * 1.5) &&
-                touch.normalized.position.x < (1.0 - (edgeWidth * 1.5))
+            let centerTouches = touches.filter { t in
+                t.identifier != gesture.touchID &&
+                t.state == 4 &&
+                t.normalized.position.x > (edgeWidth * 1.5) &&
+                t.normalized.position.x < (1.0 - (edgeWidth * 1.5))
             }
             if centerTouches.count >= 2 {
                 cancelGesture()
                 return
             }
 
-            let x = tracked.normalized.position.x
-            let y = tracked.normalized.position.y
+            let x = touch.normalized.position.x
+            let y = touch.normalized.position.y
+            gesture.lastX = x
 
             if !gesture.hasEngaged {
                 let verticalMovement = abs(y - gesture.startY)
                 let inwardMovement: Float = (gesture.startX < 0.5) ? (x - gesture.startX) : (gesture.startX - x)
 
                 // If user drifted inward into main trackpad area before vertical movement,
-                // they are moving the pointer, so cancel edge lock.
-                if inwardMovement > 0.05 {
+                // cancel edge lock ONLY if this was not a corner start.
+                if !gesture.isCornerStart && inwardMovement > 0.05 {
                     cancelGesture()
                     return
                 }
@@ -240,34 +264,32 @@ public final class TrackpadGestureManager {
                 activeGesture = gesture
             }
         } else {
-            // Idle state: Check if a finger lands strictly within the edge activation zone
+            // Idle state: Check if a finger lands strictly within the edge activation zone or a configured corner
             let physicalTouches = touches.filter { $0.state >= 2 && $0.state <= 4 }
             guard physicalTouches.count >= 1 && physicalTouches.count <= 2 else { return }
 
-            let isSwap = config.isSwapSides
-
-            // Check if touch is strictly in the active volume corner zone
-            let isVolumeCornerZone: (MTTouch) -> Bool = { t in
+            let isConfiguredCorner: (MTTouch) -> Bool = { [weak self] t in
+                guard let self else { return false }
                 let px = t.normalized.position.x
                 let py = t.normalized.position.y
-                let isVolumeSide = isSwap ? (px <= edgeWidth * 1.5) : (px >= 1.0 - edgeWidth * 1.5)
-                return isVolumeSide && py >= 0.70
+                guard let c = self.cornerFor(x: px, y: py, edgeWidth: edgeWidth) else { return false }
+                return self.actionFor(corner: c) != .none
             }
 
             guard let touch = physicalTouches.first(where: {
                 $0.normalized.position.x <= edgeWidth ||
                 $0.normalized.position.x >= (1.0 - edgeWidth) ||
-                (config.isQuickMuteEnabled && isVolumeCornerZone($0))
+                isConfiguredCorner($0)
             }) else { return }
 
             let x = touch.normalized.position.x
             let y = touch.normalized.position.y
 
-            let isVolumeCorner = isSwap ? (x <= edgeWidth * 1.5 && y >= 0.70) : (x >= (1.0 - edgeWidth * 1.5) && y >= 0.70)
-            let canTrackForQuickMute = config.isQuickMuteEnabled && isVolumeCorner
+            let detectedCorner = cornerFor(x: x, y: y, edgeWidth: edgeWidth)
+            let isCornerActionConfigured = detectedCorner.map { actionFor(corner: $0) != .none } ?? false
 
             // Check if modifier key is required
-            if config.requireModifier && !canTrackForQuickMute {
+            if config.requireModifier && !isCornerActionConfigured {
                 let flags = CGEventSource.flagsState(.combinedSessionState)
                 let hasRequiredModifier = flags.contains(.maskAlternate) || flags.contains(.maskSecondaryFn)
                 if !hasRequiredModifier {
@@ -276,16 +298,14 @@ public final class TrackpadGestureManager {
             }
 
             // Check Active Height Zone mode
-            // Mode 0: Entire edge (y <= 1.0)
-            // Mode 1: Bottom half (y <= 0.55)
-            // Mode 2: Bottom quarter (y <= 0.30)
             let heightMode = config.edgeZoneHeightMode
-            if !canTrackForQuickMute {
+            if !isCornerActionConfigured {
                 if heightMode == 1 && y > 0.55 { return }
                 if heightMode == 2 && y > 0.30 { return }
             }
 
             let isLeft = x <= 0.5
+            let isSwap = config.isSwapSides
 
             // Determine target control based on edge side and swap setting
             let targetControl: ControlType
@@ -296,18 +316,23 @@ public final class TrackpadGestureManager {
             }
 
             let isEnabled = (targetControl == .brightness) ? config.isBrightnessEnabled : config.isVolumeEnabled
-            guard isEnabled || canTrackForQuickMute else { return }
+            guard isEnabled || isCornerActionConfigured else { return }
 
             let initialValue = (targetControl == .brightness) ? brightnessController.currentBrightness() : volumeController.currentVolume()
 
+            let now = ProcessInfo.processInfo.systemUptime
             activeGesture = ActiveGesture(
                 control: targetControl,
                 touchID: touch.identifier,
                 startX: x,
                 startY: y,
+                lastX: x,
                 lastY: y,
                 hasEngaged: false,
-                lastHapticValue: initialValue
+                lastHapticValue: initialValue,
+                isCornerStart: isCornerActionConfigured,
+                initialCorner: detectedCorner,
+                touchStartTime: now
             )
 
             // Freeze cursor immediately so the pointer stays rock-solid
@@ -317,41 +342,55 @@ public final class TrackpadGestureManager {
         }
     }
 
-    // MARK: - Quick Mute Handling
+    // MARK: - Corner Detection & Tap Handling
 
-    private func checkQuickTap(touch: MTTouch, wasEngaged: Bool) {
-        guard !wasEngaged, config.isQuickMuteEnabled else { return }
+    private func cornerFor(x: Float, y: Float, edgeWidth: Float) -> TrackpadCorner? {
+        // Generous corner zone: 16% width, 35% height
+        let cornerW: Float = max(edgeWidth * 2.0, 0.16)
+        let isLeft = x <= cornerW
+        let isRight = x >= (1.0 - cornerW)
+        let isTop = y >= 0.65
+        let isBottom = y <= 0.35
 
+        if isTop && isLeft { return .topLeft }
+        if isTop && isRight { return .topRight }
+        if isBottom && isLeft { return .bottomLeft }
+        if isBottom && isRight { return .bottomRight }
+        return nil
+    }
+
+    private func actionFor(corner: TrackpadCorner) -> CornerAction {
+        switch corner {
+        case .topLeft: return config.topLeftAction
+        case .topRight: return config.topRightAction
+        case .bottomLeft: return config.bottomLeftAction
+        case .bottomRight: return config.bottomRightAction
+        }
+    }
+
+    private func checkCornerTap(x: Float, y: Float, initialCorner: TrackpadCorner?) {
         let edgeWidth = Float(config.edgeZoneWidth)
-        let x = touch.normalized.position.x
-        let y = touch.normalized.position.y
-
-        // Strictly the active Volume corner: Top-Left when sides swapped, Top-Right by default
-        let isRightCorner = x >= (1.0 - edgeWidth * 1.5) && y >= 0.70
-        let isLeftCorner = x <= (edgeWidth * 1.5) && y >= 0.70
-        let isVolumeCorner = config.isSwapSides ? isLeftCorner : isRightCorner
-        guard isVolumeCorner else { return }
+        guard let corner = initialCorner ?? cornerFor(x: x, y: y, edgeWidth: edgeWidth) else { return }
+        let action = actionFor(corner: corner)
+        guard action != .none else { return }
 
         let now = ProcessInfo.processInfo.systemUptime
-        if let last = lastTapRecord, (now - last.time) <= 0.45 {
-            lastTapRecord = nil
-            let newMuted = volumeController.toggleMute()
-            let currentVol = volumeController.currentVolume()
+        if let last = lastTapRecord {
+            let dt = now - last.time
+            if dt >= 0.04 && dt <= 0.50 && last.corner == corner {
+                // Second tap detected on the same corner within 500ms -> Execute action!
+                lastTapRecord = nil
+                SystemActionController.shared.execute(action)
 
-            if config.isHapticFeedbackEnabled {
-                bridge.performHaptic(actuationID: 6)
-            }
-
-            if config.showOverlay {
-                DispatchQueue.main.async {
-                    GestureOverlayController.shared.show(type: .volume, value: currentVol, isMuted: newMuted)
+                if config.isHapticFeedbackEnabled {
+                    bridge.performHaptic(actuationID: 6)
                 }
+                NSLog("[Glide] Corner tap executed: \(action.displayName) at \(corner)")
+                return
             }
-            NSLog("[Glide] Quick Mute toggled: muted=\(newMuted)")
-            return
         }
 
-        lastTapRecord = TapRecord(time: now, x: x, y: y)
+        lastTapRecord = TapRecord(time: now, x: x, y: y, corner: corner)
     }
 }
 
