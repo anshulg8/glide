@@ -13,7 +13,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
     private var globalClickMonitor: Any?
     private var localKeyMonitor: Any?
-    private var lastCloseTime: TimeInterval = 0
 
     static func main() {
         if CommandLine.arguments.contains("--generate-screenshots") {
@@ -90,7 +89,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         button.imagePosition = .imageOnly
         button.target = self
         button.action = #selector(togglePopover(_:))
-        button.sendAction(on: [.leftMouseUp, .rightMouseUp])
+        button.sendAction(on: [.leftMouseDown, .rightMouseUp])
     }
 
     private func createMenuBarIcon() -> NSImage {
@@ -128,7 +127,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private func setupPopover() {
         let p = NSPopover()
         p.contentSize = NSSize(width: 320, height: 580)
-        p.behavior = .transient
+        p.behavior = .applicationDefined
         p.animates = true
         p.delegate = self
         p.contentViewController = NSHostingController(rootView: MenuBarPopupView())
@@ -139,15 +138,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         guard let button = statusItem?.button, let p = popover else { return }
 
         let currentEvent = NSApp.currentEvent
-        if currentEvent?.type == .rightMouseUp {
+        if currentEvent?.type == .rightMouseUp || currentEvent?.type == .rightMouseDown {
             showContextMenu(button: button)
             return
         }
 
-        let isVisible = p.isShown && (p.contentViewController?.view.window?.isVisible == true)
-        let timeSinceClose = ProcessInfo.processInfo.systemUptime - lastCloseTime
-
-        if isVisible || timeSinceClose < 0.25 {
+        if p.isShown {
             closePopover()
         } else {
             openPopover(button: button)
@@ -168,7 +164,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     }
 
     func closePopover() {
-        lastCloseTime = ProcessInfo.processInfo.systemUptime
         guard let p = popover else { return }
         p.close()
         removeGlobalClickMonitor()
@@ -178,7 +173,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     // MARK: - NSPopoverDelegate
 
     func popoverDidClose(_ notification: Notification) {
-        lastCloseTime = ProcessInfo.processInfo.systemUptime
         removeGlobalClickMonitor()
         NotificationCenter.default.post(name: Notification.Name("GlideResetToMain"), object: nil)
     }
