@@ -45,7 +45,8 @@ public struct SettingsView: View {
                         SettingsRow(
                             icon: "rectangle.bottomhalf.filled",
                             title: "Trackpad Height",
-                            subtitle: heightModeDescription
+                            subtitle: heightModeDescription,
+                            infoTooltip: "Only applies to vertical edges (Left & Right) to prevent accidental palm triggers. Top and Bottom horizontal edges don't need adjustment."
                         ) {
                             Picker("", selection: $config.edgeZoneHeightMode) {
                                 Text("Entire Edge").tag(0)
@@ -273,33 +274,72 @@ private struct SettingsRow<Trailing: View>: View {
     var iconColor: Color = .white
     var title: String
     var subtitle: String
+    var infoTooltip: String? = nil
     @ViewBuilder var trailing: Trailing
 
-    var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: icon)
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundColor(iconColor)
-                .frame(width: 28, height: 28)
-                .background(iconBg)
-                .clipShape(Circle())
+    @State private var showInfo: Bool = false
 
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundColor(.primary)
-                if !subtitle.isEmpty {
-                    Text(subtitle)
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 10) {
+                Image(systemName: icon)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(iconColor)
+                    .frame(width: 28, height: 28)
+                    .background(iconBg)
+                    .clipShape(Circle())
+
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 4) {
+                        Text(title)
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundColor(.primary)
+
+                        if let tooltip = infoTooltip {
+                            Button {
+                                withAnimation(.easeInOut(duration: 0.18)) {
+                                    showInfo.toggle()
+                                }
+                            } label: {
+                                Image(systemName: showInfo ? "info.circle.fill" : "info.circle")
+                                    .font(.system(size: 12))
+                                    .foregroundColor(showInfo ? Color.glideAccent : .secondary)
+                            }
+                            .buttonStyle(.plain)
+                            .help(tooltip)
+                        }
+                    }
+
+                    if !subtitle.isEmpty {
+                        Text(subtitle)
+                            .font(.system(size: 11))
+                            .foregroundColor(.secondary)
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                trailing
+                    .fixedSize()
+            }
+
+            if showInfo, let tooltip = infoTooltip {
+                HStack(alignment: .top, spacing: 6) {
+                    Image(systemName: "info.circle.fill")
+                        .font(.system(size: 11))
+                        .foregroundColor(Color.glideAccent)
+                        .padding(.top, 1)
+
+                    Text(tooltip)
                         .font(.system(size: 11))
                         .foregroundColor(.secondary)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
+                .padding(8)
+                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.primary.opacity(0.06)))
+                .transition(.opacity.combined(with: .move(edge: .top)))
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-
-            trailing
-                .fixedSize()
         }
     }
 }

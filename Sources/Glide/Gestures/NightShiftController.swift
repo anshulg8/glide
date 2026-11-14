@@ -8,17 +8,20 @@ public final class NightShiftController {
     private typealias GetStrengthFunc = @convention(c) (AnyObject, Selector, UnsafeMutablePointer<Float>) -> Bool
     private typealias SetStrengthFunc = @convention(c) (AnyObject, Selector, Float, Bool) -> Bool
     private typealias SetActiveFunc = @convention(c) (AnyObject, Selector, Bool) -> Bool
+    private typealias SetEnabledFunc = @convention(c) (AnyObject, Selector, Bool) -> Bool
     private typealias GetStatusFunc = @convention(c) (AnyObject, Selector, UnsafeMutableRawPointer) -> Bool
 
     private var client: AnyObject?
     private var getStrengthFn: GetStrengthFunc?
     private var setStrengthFn: SetStrengthFunc?
     private var setActiveFn: SetActiveFunc?
+    private var setEnabledFn: SetEnabledFunc?
     private var getStatusFn: GetStatusFunc?
 
     private var getStrengthSel: Selector?
     private var setStrengthSel: Selector?
     private var setActiveSel: Selector?
+    private var setEnabledSel: Selector?
     private var getStatusSel: Selector?
 
     private var currentLevel: Float = 0.5
@@ -42,11 +45,13 @@ public final class NightShiftController {
         let gSel = NSSelectorFromString("getStrength:")
         let sSel = NSSelectorFromString("setStrength:commit:")
         let aSel = NSSelectorFromString("setActive:")
+        let eSel = NSSelectorFromString("setEnabled:")
         let stSel = NSSelectorFromString("getBlueLightStatus:")
 
         self.getStrengthSel = gSel
         self.setStrengthSel = sSel
         self.setActiveSel = aSel
+        self.setEnabledSel = eSel
         self.getStatusSel = stSel
 
         if let m = class_getInstanceMethod(cls, gSel) {
@@ -57,6 +62,9 @@ public final class NightShiftController {
         }
         if let m = class_getInstanceMethod(cls, aSel) {
             setActiveFn = unsafeBitCast(method_getImplementation(m), to: SetActiveFunc.self)
+        }
+        if let m = class_getInstanceMethod(cls, eSel) {
+            setEnabledFn = unsafeBitCast(method_getImplementation(m), to: SetEnabledFunc.self)
         }
         if let m = class_getInstanceMethod(cls, stSel) {
             getStatusFn = unsafeBitCast(method_getImplementation(m), to: GetStatusFunc.self)
@@ -100,19 +108,25 @@ public final class NightShiftController {
         }
 
         if clamped <= 0.0001 {
-            if isNightShiftActive, let aFn = setActiveFn, let aSel = setActiveSel {
+            if let aFn = setActiveFn, let aSel = setActiveSel {
                 _ = aFn(client, aSel, false)
-                isNightShiftActive = false
             }
-            _ = setFn(client, setSel, 0.0, false)
+            if let eFn = setEnabledFn, let eSel = setEnabledSel {
+                _ = eFn(client, eSel, false)
+            }
+            _ = setFn(client, setSel, 0.0, true)
+            isNightShiftActive = false
             currentLevel = 0.0
             return 0.0
         } else {
-            if !isNightShiftActive, let aFn = setActiveFn, let aSel = setActiveSel {
-                _ = aFn(client, aSel, true)
-                isNightShiftActive = true
+            if let eFn = setEnabledFn, let eSel = setEnabledSel {
+                _ = eFn(client, eSel, true)
             }
-            _ = setFn(client, setSel, clamped, false)
+            if let aFn = setActiveFn, let aSel = setActiveSel {
+                _ = aFn(client, aSel, true)
+            }
+            _ = setFn(client, setSel, clamped, true)
+            isNightShiftActive = true
             return clamped
         }
     }

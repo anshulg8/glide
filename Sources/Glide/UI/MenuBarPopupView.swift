@@ -92,15 +92,11 @@ public struct MenuBarPopupView: View {
             isMuted = VolumeController.shared.isMuted()
         }
         .onAppear {
-            showSettings = false
             brightnessVal = BrightnessController.shared.currentBrightness()
             volumeVal = VolumeController.shared.currentVolume()
             keyboardVal = KeyboardBrightnessController.shared.currentBrightness()
             nightShiftVal = NightShiftController.shared.currentWarmth()
             isMuted = VolumeController.shared.isMuted()
-        }
-        .onDisappear {
-            showSettings = false
         }
         .onReceive(NotificationCenter.default.publisher(for: Notification.Name("GlideResetToMain"))) { _ in
             showSettings = false
@@ -110,9 +106,6 @@ public struct MenuBarPopupView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: Notification.Name("GlideShowSettings"))) { _ in
             showSettings = true
-        }
-        .onReceive(NotificationCenter.default.publisher(for: NSPopover.didCloseNotification)) { _ in
-            showSettings = false
         }
         .onReceive(NotificationCenter.default.publisher(for: Notification.Name("GlideRequestQuitConfirmation"))) { _ in
             if !showSettings {
