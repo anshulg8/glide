@@ -8,6 +8,7 @@ public enum GestureIndicatorType {
     case nightShift
     case microphone(isMuted: Bool)
     case media(title: String, icon: String)
+    case audioDevice(isOutput: Bool, deviceName: String, icon: String, index: Int, total: Int, isCommitted: Bool)
 }
 
 final class GestureOverlayModel: ObservableObject {
@@ -23,7 +24,7 @@ struct GestureOverlayView: View {
 
     var isDiscreteAction: Bool {
         switch model.type {
-        case .microphone, .media: return true
+        case .microphone, .media, .audioDevice: return true
         default: return false
         }
     }
@@ -50,6 +51,8 @@ struct GestureOverlayView: View {
             return isMuted ? "mic.slash.fill" : "mic.fill"
         case .media(_, let icon):
             return icon
+        case .audioDevice(_, _, let icon, _, _, _):
+            return icon
         }
     }
 
@@ -67,6 +70,11 @@ struct GestureOverlayView: View {
             return isMuted ? Color.red : Color.green
         case .media:
             return Color.glideAccent
+        case .audioDevice(let isOutput, _, _, _, _, let isCommitted):
+            if isCommitted {
+                return Color.green
+            }
+            return isOutput ? Color.cyan : Color.indigo
         }
     }
 
@@ -78,6 +86,7 @@ struct GestureOverlayView: View {
         case .nightShift: return "Night Shift"
         case .microphone(let isMuted): return isMuted ? "Muted" : "Active"
         case .media(let title, _): return title
+        case .audioDevice(_, let deviceName, _, _, _, _): return deviceName
         }
     }
 
@@ -89,6 +98,11 @@ struct GestureOverlayView: View {
         case .nightShift: return "Display Warmth"
         case .microphone: return "Microphone"
         case .media: return "Media"
+        case .audioDevice(let isOutput, _, _, _, _, let isCommitted):
+            if isCommitted {
+                return isOutput ? "Audio Output Connected" : "Microphone Connected"
+            }
+            return isOutput ? "Audio Output" : "Microphone"
         }
     }
 
@@ -108,8 +122,25 @@ struct GestureOverlayView: View {
                         Text(title)
                             .font(.system(size: 13, weight: .bold))
                             .foregroundColor(.primary)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
                     }
                     Spacer()
+
+                    if case .audioDevice(_, _, _, let index, let total, let isCommitted) = model.type {
+                        if isCommitted {
+                            Image(systemName: "checkmark.circle.fill")
+                                .font(.system(size: 16, weight: .semibold))
+                                .foregroundColor(.green)
+                        } else {
+                            Text("\(index)/\(total)")
+                                .font(.system(size: 11, weight: .bold, design: .monospaced))
+                                .foregroundColor(.secondary)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(Capsule().fill(Color.primary.opacity(0.08)))
+                        }
+                    }
                 }
             } else {
                 HStack(spacing: 14) {
@@ -216,6 +247,19 @@ public final class GestureOverlayController {
         model.type = .media(title: title, icon: icon)
         model.mediaTitle = title
         model.mediaIcon = icon
+        presentPanel()
+    }
+
+    public func showAudioDevice(isOutput: Bool, deviceName: String, icon: String, index: Int, total: Int, isCommitted: Bool) {
+        guard GestureConfiguration.shared.showOverlay else { return }
+        model.type = .audioDevice(
+            isOutput: isOutput,
+            deviceName: deviceName,
+            icon: icon,
+            index: index,
+            total: total,
+            isCommitted: isCommitted
+        )
         presentPanel()
     }
 

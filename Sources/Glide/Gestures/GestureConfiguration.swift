@@ -9,6 +9,8 @@ public enum EdgeAction: String, CaseIterable, Identifiable, Codable {
     case volume = "volume"
     case keyboardBacklight = "keyboard_backlight"
     case nightShift = "night_shift"
+    case audioOutputSwitch = "audio_output_switch"
+    case audioInputSwitch = "audio_input_switch"
 
     public var id: String { rawValue }
 
@@ -19,6 +21,8 @@ public enum EdgeAction: String, CaseIterable, Identifiable, Codable {
         case .volume: return "Volume"
         case .keyboardBacklight: return "Keyboard Light"
         case .nightShift: return "Night Shift Warmth"
+        case .audioOutputSwitch: return "Audio Output Switcher"
+        case .audioInputSwitch: return "Microphone Switcher"
         }
     }
 
@@ -29,6 +33,8 @@ public enum EdgeAction: String, CaseIterable, Identifiable, Codable {
         case .volume: return "speaker.wave.3.fill"
         case .keyboardBacklight: return "keyboard.fill"
         case .nightShift: return "sun.horizon.fill"
+        case .audioOutputSwitch: return "headphones"
+        case .audioInputSwitch: return "mic.fill"
         }
     }
 }

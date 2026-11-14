@@ -32,6 +32,9 @@ public final class TrackpadGestureManager {
         let isCornerStart: Bool
         let initialCorner: TrackpadCorner?
         let touchStartTime: TimeInterval
+        var audioDevices: [AudioDevice] = []
+        var selectedAudioIndex: Int = 0
+        var audioAccumulatedDelta: Float = 0.0
     }
 
     private struct TapRecord {
@@ -167,6 +170,41 @@ public final class TrackpadGestureManager {
                 let isDefiniteTap = gesture.isCornerStart && touchDuration < 0.45 && totalTravel < 0.08
                 if isDefiniteTap || !gesture.hasEngaged {
                     checkCornerTap(x: endX, y: endY, initialCorner: gesture.initialCorner)
+                } else if gesture.hasEngaged {
+                    // Commit audio device selection on finger release
+                    if gesture.action == .audioOutputSwitch, !gesture.audioDevices.isEmpty {
+                        let dev = gesture.audioDevices[gesture.selectedAudioIndex]
+                        AudioDeviceController.shared.setDefaultOutputDevice(id: dev.id)
+                        if config.isHapticFeedbackEnabled {
+                            bridge.performHaptic(actuationID: 6)
+                        }
+                        DispatchQueue.main.async {
+                            GestureOverlayController.shared.showAudioDevice(
+                                isOutput: true,
+                                deviceName: dev.name,
+                                icon: dev.iconName,
+                                index: gesture.selectedAudioIndex + 1,
+                                total: gesture.audioDevices.count,
+                                isCommitted: true
+                            )
+                        }
+                    } else if gesture.action == .audioInputSwitch, !gesture.audioDevices.isEmpty {
+                        let dev = gesture.audioDevices[gesture.selectedAudioIndex]
+                        AudioDeviceController.shared.setDefaultInputDevice(id: dev.id)
+                        if config.isHapticFeedbackEnabled {
+                            bridge.performHaptic(actuationID: 6)
+                        }
+                        DispatchQueue.main.async {
+                            GestureOverlayController.shared.showAudioDevice(
+                                isOutput: false,
+                                deviceName: dev.name,
+                                icon: dev.iconName,
+                                index: gesture.selectedAudioIndex + 1,
+                                total: gesture.audioDevices.count,
+                                isCommitted: true
+                            )
+                        }
+                    }
                 }
                 cancelGesture()
                 return
@@ -246,6 +284,53 @@ public final class TrackpadGestureManager {
                     gesture.lastX = x
                     gesture.lastY = y
                     gesture.lastHapticValue = currentValue(for: gesture.action)
+
+                    if gesture.action == .audioOutputSwitch {
+                        let devices = AudioDeviceController.shared.outputDevices()
+                        gesture.audioDevices = devices
+                        if let defaultID = AudioDeviceController.shared.currentDefaultOutputDeviceID(),
+                           let idx = devices.firstIndex(where: { $0.id == defaultID }) {
+                            gesture.selectedAudioIndex = idx
+                        } else {
+                            gesture.selectedAudioIndex = 0
+                        }
+                        if !devices.isEmpty {
+                            let dev = devices[gesture.selectedAudioIndex]
+                            DispatchQueue.main.async {
+                                GestureOverlayController.shared.showAudioDevice(
+                                    isOutput: true,
+                                    deviceName: dev.name,
+                                    icon: dev.iconName,
+                                    index: gesture.selectedAudioIndex + 1,
+                                    total: devices.count,
+                                    isCommitted: false
+                                )
+                            }
+                        }
+                    } else if gesture.action == .audioInputSwitch {
+                        let devices = AudioDeviceController.shared.inputDevices()
+                        gesture.audioDevices = devices
+                        if let defaultID = AudioDeviceController.shared.currentDefaultInputDeviceID(),
+                           let idx = devices.firstIndex(where: { $0.id == defaultID }) {
+                            gesture.selectedAudioIndex = idx
+                        } else {
+                            gesture.selectedAudioIndex = 0
+                        }
+                        if !devices.isEmpty {
+                            let dev = devices[gesture.selectedAudioIndex]
+                            DispatchQueue.main.async {
+                                GestureOverlayController.shared.showAudioDevice(
+                                    isOutput: false,
+                                    deviceName: dev.name,
+                                    icon: dev.iconName,
+                                    index: gesture.selectedAudioIndex + 1,
+                                    total: devices.count,
+                                    isCommitted: false
+                                )
+                            }
+                        }
+                    }
+
                     activeGesture = gesture
 
                     // Physical Force Touch click upon engagement (Actuation ID 6)
@@ -277,7 +362,7 @@ public final class TrackpadGestureManager {
                     case .volume: sensitivity = Float(config.volumeSensitivity)
                     case .keyboardBacklight: sensitivity = Float(config.keyboardSensitivity)
                     case .nightShift: sensitivity = Float(config.nightShiftSensitivity)
-                    case .none: sensitivity = 1.0
+                    case .audioOutputSwitch, .audioInputSwitch, .none: sensitivity = 1.0
                     }
 
                     let delta = deltaPos * sensitivity * baseGain * fineMultiplier
@@ -329,6 +414,36 @@ public final class TrackpadGestureManager {
                         if config.showOverlay {
                             DispatchQueue.main.async {
                                 GestureOverlayController.shared.show(type: .nightShift, value: newWarmth)
+                            }
+                        }
+
+                    case .audioOutputSwitch, .audioInputSwitch:
+                        guard !gesture.audioDevices.isEmpty else { break }
+                        gesture.audioAccumulatedDelta += deltaPos
+                        let stepThreshold: Float = 0.055
+                        if abs(gesture.audioAccumulatedDelta) >= stepThreshold {
+                            let steps = Int(gesture.audioAccumulatedDelta / stepThreshold)
+                            gesture.audioAccumulatedDelta -= Float(steps) * stepThreshold
+
+                            let oldIndex = gesture.selectedAudioIndex
+                            let newIndex = max(0, min(gesture.audioDevices.count - 1, oldIndex + steps))
+                            if newIndex != oldIndex {
+                                gesture.selectedAudioIndex = newIndex
+                                if config.isHapticFeedbackEnabled {
+                                    bridge.performHaptic(actuationID: 1)
+                                }
+                                let dev = gesture.audioDevices[newIndex]
+                                let isOut = (gesture.action == .audioOutputSwitch)
+                                DispatchQueue.main.async {
+                                    GestureOverlayController.shared.showAudioDevice(
+                                        isOutput: isOut,
+                                        deviceName: dev.name,
+                                        icon: dev.iconName,
+                                        index: newIndex + 1,
+                                        total: gesture.audioDevices.count,
+                                        isCommitted: false
+                                    )
+                                }
                             }
                         }
 
@@ -474,6 +589,7 @@ public final class TrackpadGestureManager {
         case .volume: return volumeController.currentVolume()
         case .keyboardBacklight: return keyboardController.currentBrightness()
         case .nightShift: return nightShiftController.currentWarmth()
+        case .audioOutputSwitch, .audioInputSwitch: return 0.0
         }
     }
 
