@@ -76,6 +76,46 @@ public enum CornerAction: String, CaseIterable, Identifiable, Codable {
     }
 }
 
+/// Actions triggered by tapping three fingers anywhere on the trackpad.
+public enum ThreeFingerTapAction: String, CaseIterable, Identifiable, Codable {
+    case none = "none"
+    case muteMic = "mute_mic"
+    case playPause = "play_pause"
+    case lockScreen = "lock_screen"
+    case muteVolume = "mute_volume"
+    case toggleAudioOutput = "toggle_audio_output"
+    case toggleNightShift = "toggle_night_shift"
+    case hideActiveApp = "hide_active_app"
+
+    public var id: String { rawValue }
+
+    public var displayName: String {
+        switch self {
+        case .none: return "Off"
+        case .muteMic: return "Toggle Microphone Mute"
+        case .playPause: return "Play / Pause Media"
+        case .lockScreen: return "Lock Screen"
+        case .muteVolume: return "Mute Volume"
+        case .toggleAudioOutput: return "Toggle Audio (Speakers ↔ Headphones)"
+        case .toggleNightShift: return "Toggle Night Shift"
+        case .hideActiveApp: return "Hide Frontmost App"
+        }
+    }
+
+    public var iconName: String {
+        switch self {
+        case .none: return "slash.circle"
+        case .muteMic: return "mic.slash.fill"
+        case .playPause: return "playpause.fill"
+        case .lockScreen: return "lock.fill"
+        case .muteVolume: return "speaker.slash.fill"
+        case .toggleAudioOutput: return "headphones"
+        case .toggleNightShift: return "sun.horizon.fill"
+        case .hideActiveApp: return "eye.slash.fill"
+        }
+    }
+}
+
 /// Persistent user configuration for Glide trackpad gestures.
 @Observable
 public final class GestureConfiguration {
@@ -104,6 +144,7 @@ public final class GestureConfiguration {
     public static let bottomEdgeActionKey = "glide_bottom_edge_action"
     public static let keyboardSensitivityKey = "glide_keyboard_sensitivity"
     public static let nightShiftSensitivityKey = "glide_night_shift_sensitivity"
+    public static let threeFingerTapActionKey = "glide_three_finger_tap_action"
 
     // MARK: - Defaults
     public static let defaultBrightnessSensitivity: Double = 1.0
@@ -123,6 +164,7 @@ public final class GestureConfiguration {
     public static let defaultTopRightAction: CornerAction = .muteVolume
     public static let defaultBottomLeftAction: CornerAction = .playPause
     public static let defaultBottomRightAction: CornerAction = .none
+    public static let defaultThreeFingerTapAction: ThreeFingerTapAction = .none
     public static let defaultLeftEdgeAction: EdgeAction = .brightness
     public static let defaultRightEdgeAction: EdgeAction = .volume
     public static let defaultTopEdgeAction: EdgeAction = .none
@@ -191,6 +233,10 @@ public final class GestureConfiguration {
 
     public var bottomRightAction: CornerAction {
         didSet { UserDefaults.standard.set(bottomRightAction.rawValue, forKey: Self.bottomRightActionKey) }
+    }
+
+    public var threeFingerTapAction: ThreeFingerTapAction {
+        didSet { UserDefaults.standard.set(threeFingerTapAction.rawValue, forKey: Self.threeFingerTapActionKey) }
     }
 
     public var leftEdgeAction: EdgeAction {
@@ -288,6 +334,12 @@ public final class GestureConfiguration {
             self.bottomRightAction = Self.defaultBottomRightAction
         }
 
+        if let raw = defaults.string(forKey: Self.threeFingerTapActionKey), let action = ThreeFingerTapAction(rawValue: raw) {
+            self.threeFingerTapAction = action
+        } else {
+            self.threeFingerTapAction = Self.defaultThreeFingerTapAction
+        }
+
         let legacySwap = defaults.bool(forKey: Self.legacySwapSidesKey)
         if let raw = defaults.string(forKey: Self.leftEdgeActionKey), let action = EdgeAction(rawValue: raw) {
             self.leftEdgeAction = action
@@ -338,6 +390,7 @@ public final class GestureConfiguration {
         topRightAction = Self.defaultTopRightAction
         bottomLeftAction = Self.defaultBottomLeftAction
         bottomRightAction = Self.defaultBottomRightAction
+        threeFingerTapAction = Self.defaultThreeFingerTapAction
         leftEdgeAction = Self.defaultLeftEdgeAction
         rightEdgeAction = Self.defaultRightEdgeAction
         topEdgeAction = Self.defaultTopEdgeAction

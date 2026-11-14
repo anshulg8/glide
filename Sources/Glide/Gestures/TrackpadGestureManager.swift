@@ -44,6 +44,14 @@ public final class TrackpadGestureManager {
         let corner: TrackpadCorner
     }
 
+    private struct ThreeFingerTapCandidate {
+        let startTime: TimeInterval
+        var touchIDs: Set<Int32>
+        var startPositions: [Int32: CGPoint]
+        var maxTravel: Float
+        var isCancelled: Bool
+    }
+
     private let bridge = MultitouchSupportBridge()
     private let brightnessController = BrightnessController.shared
     private let volumeController = VolumeController.shared
@@ -54,6 +62,8 @@ public final class TrackpadGestureManager {
     private let queue = DispatchQueue(label: "in.anshulgarg.glide.gestures", qos: .userInteractive)
     private var activeGesture: ActiveGesture?
     private var lastTapRecord: TapRecord?
+    private var threeFingerCandidate: ThreeFingerTapCandidate?
+    private var lastThreeFingerTapTime: TimeInterval = 0
 
     /// State for freezing the mouse cursor during edge sliding
     private var isCursorFrozen: Bool = false
@@ -95,6 +105,7 @@ public final class TrackpadGestureManager {
         bridge.stop()
         queue.sync {
             cancelGesture()
+            threeFingerCandidate = nil
         }
         NSLog("[Glide] TrackpadGestureManager stopped.")
     }
@@ -150,6 +161,75 @@ public final class TrackpadGestureManager {
         // Enforce pinned cursor position on every single frame while frozen
         if isCursorFrozen, let loc = frozenCursorLocation {
             CGWarpMouseCursorPosition(loc)
+        }
+
+        let now = ProcessInfo.processInfo.systemUptime
+        let physicalTouches = touches.filter { $0.state >= 2 && $0.state <= 4 }
+
+        // MARK: - Three-Finger Tap Detection
+        if config.threeFingerTapAction != .none {
+            if let candidate = threeFingerCandidate {
+                var updatedCandidate = candidate
+                let duration = now - updatedCandidate.startTime
+
+                // If more touches appear or duration exceeds tap window, cancel candidate
+                if physicalTouches.count > 3 || duration > 0.35 {
+                    updatedCandidate.isCancelled = true
+                }
+
+                // Check movement of candidate touches
+                for touch in touches {
+                    if updatedCandidate.touchIDs.contains(touch.identifier) {
+                        if let start = updatedCandidate.startPositions[touch.identifier] {
+                            let travel = hypot(touch.normalized.position.x - Float(start.x),
+                                               touch.normalized.position.y - Float(start.y))
+                            if travel > updatedCandidate.maxTravel {
+                                updatedCandidate.maxTravel = travel
+                            }
+                            if travel > 0.05 {
+                                updatedCandidate.isCancelled = true
+                            }
+                        }
+                    }
+                }
+
+                // Check if all candidate touches have lifted
+                let remainingCandidateTouches = physicalTouches.filter { updatedCandidate.touchIDs.contains($0.identifier) }
+                if remainingCandidateTouches.isEmpty {
+                    // All candidate fingers lifted within the tap window without excessive drift
+                    if !updatedCandidate.isCancelled && duration >= 0.04 && duration <= 0.35 && updatedCandidate.maxTravel <= 0.05 {
+                        let action = config.threeFingerTapAction
+                        DispatchQueue.main.async {
+                            SystemActionController.shared.execute(action)
+                        }
+                        if config.isHapticFeedbackEnabled {
+                            bridge.performHaptic(actuationID: 6)
+                        }
+                        lastThreeFingerTapTime = now
+                        NSLog("[Glide] Three-finger tap executed: \(action.displayName)")
+                    }
+                    threeFingerCandidate = nil
+                } else {
+                    threeFingerCandidate = updatedCandidate
+                }
+            } else if activeGesture == nil && physicalTouches.count == 3 && (now - lastThreeFingerTapTime > 0.40) {
+                // Initialize candidate on 3 simultaneous physical touches
+                var positions: [Int32: CGPoint] = [:]
+                var ids = Set<Int32>()
+                for t in physicalTouches {
+                    ids.insert(t.identifier)
+                    positions[t.identifier] = CGPoint(x: CGFloat(t.normalized.position.x), y: CGFloat(t.normalized.position.y))
+                }
+                threeFingerCandidate = ThreeFingerTapCandidate(
+                    startTime: now,
+                    touchIDs: ids,
+                    startPositions: positions,
+                    maxTravel: 0.0,
+                    isCancelled: false
+                )
+            }
+        } else {
+            threeFingerCandidate = nil
         }
 
         let edgeWidth = Float(config.edgeZoneWidth)

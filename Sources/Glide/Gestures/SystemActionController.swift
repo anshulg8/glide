@@ -1,4 +1,5 @@
 import Foundation
+import AppKit
 import CoreAudio
 import AudioToolbox
 
@@ -94,6 +95,90 @@ public final class SystemActionController {
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
                 self?.lockScreenFunc?()
+            }
+        }
+    }
+
+    public func execute(_ action: ThreeFingerTapAction) {
+        switch action {
+        case .none:
+            break
+
+        case .muteMic:
+            let isMuted = toggleMicMute()
+            if GestureConfiguration.shared.showOverlay {
+                DispatchQueue.main.async {
+                    GestureOverlayController.shared.showMic(isMuted: isMuted)
+                }
+            }
+
+        case .playPause:
+            _ = mrSendCommand?(0, nil) // kMRTogglePlayPause = 0
+            if GestureConfiguration.shared.showOverlay {
+                DispatchQueue.main.async {
+                    GestureOverlayController.shared.showMedia(title: "Play / Pause", icon: "playpause.fill")
+                }
+            }
+
+        case .lockScreen:
+            if GestureConfiguration.shared.showOverlay {
+                DispatchQueue.main.async {
+                    GestureOverlayController.shared.showMedia(title: "Lock Screen", icon: "lock.fill")
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
+                self?.lockScreenFunc?()
+            }
+
+        case .muteVolume:
+            let isMuted = VolumeController.shared.toggleMute()
+            let currentVol = VolumeController.shared.currentVolume()
+            if GestureConfiguration.shared.showOverlay {
+                DispatchQueue.main.async {
+                    GestureOverlayController.shared.show(type: .volume, value: currentVol, isMuted: isMuted)
+                }
+            }
+
+        case .toggleAudioOutput:
+            let devices = AudioDeviceController.shared.outputDevices()
+            guard !devices.isEmpty else { break }
+            let currentID = AudioDeviceController.shared.defaultOutputDeviceID()
+            let currentIndex = devices.firstIndex(where: { $0.id == currentID }) ?? 0
+            let nextIndex = (currentIndex + 1) % devices.count
+            let nextDevice = devices[nextIndex]
+            AudioDeviceController.shared.setDefaultOutputDevice(id: nextDevice.id)
+            if GestureConfiguration.shared.showOverlay {
+                DispatchQueue.main.async {
+                    GestureOverlayController.shared.showAudioDevice(
+                        isOutput: true,
+                        deviceName: nextDevice.name,
+                        icon: nextDevice.iconName,
+                        index: nextIndex + 1,
+                        total: devices.count,
+                        isCommitted: true
+                    )
+                }
+            }
+
+        case .toggleNightShift:
+            let current = NightShiftController.shared.currentWarmth()
+            let target: Float = current > 0.05 ? 0.0 : 0.6
+            NightShiftController.shared.setWarmth(target)
+            if GestureConfiguration.shared.showOverlay {
+                DispatchQueue.main.async {
+                    GestureOverlayController.shared.show(type: .nightShift, value: target)
+                }
+            }
+
+        case .hideActiveApp:
+            if let frontmost = NSWorkspace.shared.frontmostApplication {
+                let appName = frontmost.localizedName ?? "App"
+                frontmost.hide()
+                if GestureConfiguration.shared.showOverlay {
+                    DispatchQueue.main.async {
+                        GestureOverlayController.shared.showMedia(title: "Hide \(appName)", icon: "eye.slash.fill")
+                    }
+                }
             }
         }
     }

@@ -89,6 +89,19 @@ public struct SettingsView: View {
 
                 Divider()
 
+                // Section: Three-Finger Tap
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Three-Finger Tap")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundColor(.secondary)
+
+                    VStack(spacing: 10) {
+                        ThreeFingerTapRow(action: $config.threeFingerTapAction)
+                    }
+                }
+
+                Divider()
+
                 // Section: While Sliding
                 VStack(alignment: .leading, spacing: 8) {
                     Text("While Sliding")
@@ -398,6 +411,40 @@ private struct EdgePickerRow: View {
 
             Picker("", selection: $action) {
                 ForEach(EdgeAction.allCases) { opt in
+                    Text(opt.displayName).tag(opt)
+                }
+            }
+            .labelsHidden()
+            .pickerStyle(.menu)
+            .frame(width: 155)
+        }
+    }
+}
+
+private struct ThreeFingerTapRow: View {
+    @Binding var action: ThreeFingerTapAction
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: action.iconName)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundColor(.white)
+                .frame(width: 28, height: 28)
+                .background(action == .none ? Color.secondary.opacity(0.35) : Color.glideAccent)
+                .clipShape(Circle())
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Tap Anywhere")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundColor(.primary)
+                Text("Quick tap with 3 fingers")
+                    .font(.system(size: 11))
+                    .foregroundColor(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            Picker("", selection: $action) {
+                ForEach(ThreeFingerTapAction.allCases) { opt in
                     Text(opt.displayName).tag(opt)
                 }
             }
