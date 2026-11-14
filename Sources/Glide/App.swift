@@ -57,6 +57,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         // Start trackpad gesture manager
         TrackpadGestureManager.shared.start()
 
+        // Register global hotkey
+        GlobalHotkeyManager.shared.onHotKeyTriggered = { [weak self] in
+            Task { @MainActor in
+                self?.togglePopoverFromHotkey()
+            }
+        }
+        GlobalHotkeyManager.shared.register(hotkey: GestureConfiguration.shared.hotkey)
+
         // Check for updates in background after startup (if enabled in settings)
         if GestureConfiguration.shared.autoCheckUpdates {
             DispatchQueue.main.asyncAfter(deadline: .now() + 5.0) {
@@ -143,6 +151,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             return
         }
 
+        if p.isShown {
+            closePopover()
+        } else {
+            openPopover(button: button)
+        }
+    }
+
+    public func togglePopoverFromHotkey() {
+        guard let button = statusItem?.button, let p = popover else { return }
         if p.isShown {
             closePopover()
         } else {

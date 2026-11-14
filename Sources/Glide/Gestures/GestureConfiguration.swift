@@ -117,12 +117,18 @@ public final class GestureConfiguration {
     public static let keyboardSensitivityKey = "glide_keyboard_sensitivity"
     public static let nightShiftSensitivityKey = "glide_night_shift_sensitivity"
     public static let threeFingerTapActionKey = "glide_three_finger_tap_action"
+    public static let hotkeyEnabledKey = "glide_hotkey_enabled"
+    public static let hotkeyKeyCodeKey = "glide_hotkey_key_code"
+    public static let hotkeyModifiersKey = "glide_hotkey_modifiers"
 
     // MARK: - Defaults
     public static let defaultBrightnessSensitivity: Double = 1.0
     public static let defaultVolumeSensitivity: Double = 1.0
     public static let defaultKeyboardSensitivity: Double = 1.0
     public static let defaultNightShiftSensitivity: Double = 1.0
+    public static let defaultHotkeyEnabled: Bool = true
+    public static let defaultHotkeyKeyCode: UInt32 = 5 // kVK_ANSI_G
+    public static let defaultHotkeyModifiers: UInt32 = 4096 | 2048 // controlKey | optionKey (⌃⌥)
     public static let defaultEdgeZoneWidth: Double = 0.06 // 6% of trackpad width
     public static let defaultShowOverlay: Bool = true
     public static let defaultCursorFreezeEnabled: Bool = true
@@ -235,6 +241,19 @@ public final class GestureConfiguration {
         didSet { UserDefaults.standard.set(nightShiftSensitivity, forKey: Self.nightShiftSensitivityKey) }
     }
 
+    public var hotkey: HotkeyCombination? {
+        didSet {
+            if let hotkey {
+                UserDefaults.standard.set(true, forKey: Self.hotkeyEnabledKey)
+                UserDefaults.standard.set(Int(hotkey.keyCode), forKey: Self.hotkeyKeyCodeKey)
+                UserDefaults.standard.set(Int(hotkey.carbonModifiers), forKey: Self.hotkeyModifiersKey)
+            } else {
+                UserDefaults.standard.set(false, forKey: Self.hotkeyEnabledKey)
+            }
+            GlobalHotkeyManager.shared.register(hotkey: hotkey)
+        }
+    }
+
     public var isHapticFeedbackEnabled: Bool {
         get { hapticStrength > 0 }
         set { hapticStrength = newValue ? 2 : 0 }
@@ -342,6 +361,15 @@ public final class GestureConfiguration {
 
         let nsSens = defaults.double(forKey: Self.nightShiftSensitivityKey)
         self.nightShiftSensitivity = nsSens > 0 ? nsSens : Self.defaultNightShiftSensitivity
+
+        let hkEnabled = defaults.object(forKey: Self.hotkeyEnabledKey) as? Bool ?? Self.defaultHotkeyEnabled
+        if hkEnabled {
+            let code = defaults.object(forKey: Self.hotkeyKeyCodeKey) as? Int ?? Int(Self.defaultHotkeyKeyCode)
+            let mods = defaults.object(forKey: Self.hotkeyModifiersKey) as? Int ?? Int(Self.defaultHotkeyModifiers)
+            self.hotkey = HotkeyCombination(keyCode: UInt32(code), carbonModifiers: UInt32(mods))
+        } else {
+            self.hotkey = nil
+        }
     }
 
     public func resetToDefaults() {
@@ -367,6 +395,7 @@ public final class GestureConfiguration {
         rightEdgeAction = Self.defaultRightEdgeAction
         topEdgeAction = Self.defaultTopEdgeAction
         bottomEdgeAction = Self.defaultBottomEdgeAction
+        hotkey = HotkeyCombination(keyCode: Self.defaultHotkeyKeyCode, carbonModifiers: Self.defaultHotkeyModifiers)
     }
 }
 
