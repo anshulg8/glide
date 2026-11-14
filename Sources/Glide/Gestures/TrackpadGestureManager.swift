@@ -35,6 +35,9 @@ public final class TrackpadGestureManager {
         var audioDevices: [AudioDevice] = []
         var selectedAudioIndex: Int = 0
         var audioAccumulatedDelta: Float = 0.0
+        var hasHitMinBoundary: Bool = false
+        var hasHitMaxBoundary: Bool = false
+        var wasBelowMidpoint: Bool = false
     }
 
     private struct TapRecord {
@@ -450,10 +453,7 @@ public final class TrackpadGestureManager {
                     switch gesture.action {
                     case .brightness:
                         let newBrightness = brightnessController.adjustBrightness(by: delta)
-                        if abs(newBrightness - gesture.lastHapticValue) >= 0.035 {
-                            gesture.lastHapticValue = newBrightness
-                            if config.isHapticFeedbackEnabled { bridge.performHaptic(actuationID: 1) }
-                        }
+                        handleSliderHaptics(newVal: newBrightness, gesture: &gesture)
                         if config.showOverlay {
                             DispatchQueue.main.async {
                                 GestureOverlayController.shared.show(type: .brightness, value: newBrightness)
@@ -463,10 +463,7 @@ public final class TrackpadGestureManager {
                     case .volume:
                         let newVolume = volumeController.adjustVolume(by: delta)
                         let isMuted = volumeController.isMuted()
-                        if abs(newVolume - gesture.lastHapticValue) >= 0.035 {
-                            gesture.lastHapticValue = newVolume
-                            if config.isHapticFeedbackEnabled { bridge.performHaptic(actuationID: 1) }
-                        }
+                        handleSliderHaptics(newVal: newVolume, gesture: &gesture)
                         if config.showOverlay {
                             DispatchQueue.main.async {
                                 GestureOverlayController.shared.show(type: .volume, value: newVolume, isMuted: isMuted)
@@ -475,10 +472,7 @@ public final class TrackpadGestureManager {
 
                     case .keyboardBacklight:
                         let newKB = keyboardController.adjustBrightness(by: delta)
-                        if abs(newKB - gesture.lastHapticValue) >= 0.035 {
-                            gesture.lastHapticValue = newKB
-                            if config.isHapticFeedbackEnabled { bridge.performHaptic(actuationID: 1) }
-                        }
+                        handleSliderHaptics(newVal: newKB, gesture: &gesture)
                         if config.showOverlay {
                             DispatchQueue.main.async {
                                 GestureOverlayController.shared.show(type: .keyboardBacklight, value: newKB)
@@ -487,10 +481,7 @@ public final class TrackpadGestureManager {
 
                     case .nightShift:
                         let newWarmth = nightShiftController.adjustWarmth(by: delta)
-                        if abs(newWarmth - gesture.lastHapticValue) >= 0.035 {
-                            gesture.lastHapticValue = newWarmth
-                            if config.isHapticFeedbackEnabled { bridge.performHaptic(actuationID: 1) }
-                        }
+                        handleSliderHaptics(newVal: newWarmth, gesture: &gesture)
                         if config.showOverlay {
                             DispatchQueue.main.async {
                                 GestureOverlayController.shared.show(type: .nightShift, value: newWarmth)
@@ -508,6 +499,8 @@ public final class TrackpadGestureManager {
                             let oldIndex = gesture.selectedAudioIndex
                             let newIndex = max(0, min(gesture.audioDevices.count - 1, oldIndex + steps))
                             if newIndex != oldIndex {
+                                gesture.hasHitMinBoundary = false
+                                gesture.hasHitMaxBoundary = false
                                 gesture.selectedAudioIndex = newIndex
                                 if config.isHapticFeedbackEnabled {
                                     bridge.performHaptic(actuationID: 1)
@@ -523,6 +516,21 @@ public final class TrackpadGestureManager {
                                         total: gesture.audioDevices.count,
                                         isCommitted: false
                                     )
+                                }
+                            } else {
+                                // Boundary bump when attempting to slide past the list ends
+                                let isAtStart = (oldIndex == 0 && steps < 0)
+                                let isAtEnd = (oldIndex == gesture.audioDevices.count - 1 && steps > 0)
+                                if isAtStart && !gesture.hasHitMinBoundary {
+                                    gesture.hasHitMinBoundary = true
+                                    if config.isHapticFeedbackEnabled {
+                                        bridge.performBoundaryHaptic()
+                                    }
+                                } else if isAtEnd && !gesture.hasHitMaxBoundary {
+                                    gesture.hasHitMaxBoundary = true
+                                    if config.isHapticFeedbackEnabled {
+                                        bridge.performBoundaryHaptic()
+                                    }
                                 }
                             }
                         }
@@ -646,8 +654,56 @@ public final class TrackpadGestureManager {
                 lastHapticValue: initialVal,
                 isCornerStart: isCornerActionConfigured || ((inTop || inBottom) && (inLeft || inRight)),
                 initialCorner: detectedCorner,
-                touchStartTime: now
+                touchStartTime: now,
+                hasHitMinBoundary: initialVal <= 0.001,
+                hasHitMaxBoundary: initialVal >= 0.999,
+                wasBelowMidpoint: initialVal < 0.50
             )
+        }
+    }
+
+    // MARK: - Haptic Slider & Boundary Handling
+
+    private func handleSliderHaptics(newVal: Float, gesture: inout ActiveGesture) {
+        guard config.isHapticFeedbackEnabled else { return }
+
+        // 1. Min Boundary (0% hit)
+        if newVal <= 0.001 {
+            if !gesture.hasHitMinBoundary {
+                gesture.hasHitMinBoundary = true
+                gesture.lastHapticValue = 0.0
+                bridge.performBoundaryHaptic()
+            }
+            return
+        } else {
+            gesture.hasHitMinBoundary = false
+        }
+
+        // 2. Max Boundary (100% hit)
+        if newVal >= 0.999 {
+            if !gesture.hasHitMaxBoundary {
+                gesture.hasHitMaxBoundary = true
+                gesture.lastHapticValue = 1.0
+                bridge.performBoundaryHaptic()
+            }
+            return
+        } else {
+            gesture.hasHitMaxBoundary = false
+        }
+
+        // 3. Midpoint Crossing (50% detent)
+        let isNowBelow = newVal < 0.50
+        if isNowBelow != gesture.wasBelowMidpoint {
+            gesture.wasBelowMidpoint = isNowBelow
+            gesture.lastHapticValue = newVal
+            bridge.performMidpointHaptic()
+            return
+        }
+
+        // 4. Regular incremental step tick (~3.5% delta)
+        if abs(newVal - gesture.lastHapticValue) >= 0.035 {
+            gesture.lastHapticValue = newVal
+            bridge.performHaptic(actuationID: 1)
         }
     }
 

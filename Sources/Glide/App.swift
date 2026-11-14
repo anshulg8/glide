@@ -158,6 +158,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         p.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         if let window = p.contentViewController?.view.window {
             window.makeKeyAndOrderFront(nil)
+            window.makeFirstResponder(nil)
         }
         NSApp.activate(ignoringOtherApps: true)
         installGlobalClickMonitor()

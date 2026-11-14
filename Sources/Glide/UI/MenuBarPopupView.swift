@@ -331,6 +331,7 @@ public struct MenuBarPopupView: View {
                         }
                     }
                     .buttonStyle(.plain)
+                    .focusable(false)
 
                     // Corner Double-Taps Row
                     Button(action: {
@@ -361,38 +362,7 @@ public struct MenuBarPopupView: View {
                         }
                     }
                     .buttonStyle(.plain)
-
-                    // Haptic Feedback Row
-                    HStack(spacing: 10) {
-                        Image(systemName: "waveform")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundColor(.white)
-                            .frame(width: 28, height: 28)
-                            .background(Color.glideAccent)
-                            .clipShape(Circle())
-
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Haptic Feedback")
-                                .font(.system(size: 13, weight: .medium))
-                            Text("Clicks as you slide")
-                                .font(.system(size: 11))
-                                .foregroundColor(.secondary)
-                        }
-
-                        Spacer()
-
-                        Picker("", selection: $config.hapticStrength) {
-                            Text("Strong").tag(2)
-                            Text("Subtle").tag(1)
-                            Text("Off").tag(0)
-                        }
-                        .labelsHidden()
-                        .pickerStyle(.menu)
-                        .frame(width: 90)
-                    }
-
-                    Divider()
-                        .padding(.vertical, 4)
+                    .focusable(false)
 
                     // Slider Controls Group
                     VStack(spacing: 11) {
@@ -488,6 +458,7 @@ public struct MenuBarPopupView: View {
                     .foregroundColor(.primary)
                 }
                 .buttonStyle(.plain)
+                .focusable(false)
                 .keyboardShortcut(",", modifiers: .command)
 
                 Spacer()
@@ -501,6 +472,7 @@ public struct MenuBarPopupView: View {
                         .foregroundColor(.secondary)
                 }
                 .buttonStyle(.plain)
+                .focusable(false)
                 .help("Quit Glide (⌘Q)")
             }
             .padding(.horizontal, 16)

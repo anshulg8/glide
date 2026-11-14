@@ -205,6 +205,16 @@ public final class MultitouchSupportBridge {
         }
     }
 
+    /// Triggers a firm boundary bump when hitting min (0%) or max (100%).
+    public func performBoundaryHaptic() {
+        performHaptic(actuationID: 6, strengthMultiplier: 1.3)
+    }
+
+    /// Triggers a distinct notch detent click when crossing the 50% mark.
+    public func performMidpointHaptic() {
+        performHaptic(actuationID: 6, strengthMultiplier: 0.95)
+    }
+
     fileprivate func handleTouches(rawTouches: UnsafeRawPointer, count: Int32) {
         guard let handler = frameHandler, count > 0 else { return }
         let touches = rawTouches.assumingMemoryBound(to: MTTouch.self)

@@ -141,6 +141,22 @@ public struct SettingsView: View {
                                 .labelsHidden()
                                 .toggleStyle(SwitchToggleStyle(tint: Color.glideAccent))
                         }
+
+                        // Haptic Feedback
+                        SettingsRow(
+                            icon: "waveform",
+                            title: "Haptic Feedback",
+                            subtitle: "Step clicks, 50% detent & boundary bump"
+                        ) {
+                            Picker("", selection: $config.hapticStrength) {
+                                Text("Strong").tag(2)
+                                Text("Subtle").tag(1)
+                                Text("Off").tag(0)
+                            }
+                            .labelsHidden()
+                            .pickerStyle(.menu)
+                            .frame(width: 95)
+                        }
                     }
                 }
 
