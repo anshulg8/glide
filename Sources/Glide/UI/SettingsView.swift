@@ -2,8 +2,8 @@ import SwiftUI
 import ServiceManagement
 import Carbon
 
-/// Settings view matching menubar-settings.png with first-class controls for Trackpad Height and Visual Overlay HUD.
-public struct SettingsView: View {
+/// Preferences view matching menubar-settings.png with first-class controls for Trackpad Gestures, Corners, and Interactions.
+public struct PreferencesView: View {
     @Bindable var config = GestureConfiguration.shared
     var onBack: () -> Void
     var onQuit: () -> Void
@@ -19,7 +19,7 @@ public struct SettingsView: View {
             // Header
             HStack(spacing: 8) {
                 GlideTrackpadIcon(size: 24)
-                Text("Settings")
+                Text("Preferences")
                     .font(.system(size: 16, weight: .bold))
                 Spacer()
             }
@@ -157,76 +157,6 @@ public struct SettingsView: View {
                             .labelsHidden()
                             .pickerStyle(.menu)
                             .frame(width: 95)
-                        }
-                    }
-                }
-
-                Divider()
-
-                // Section: General
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("General")
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundColor(.secondary)
-
-                    VStack(spacing: 10) {
-                        // Appearance
-                        HStack(spacing: 10) {
-                            Image(systemName: "circle.lefthalf.filled")
-                                .font(.system(size: 13, weight: .semibold))
-                                .foregroundColor(.white)
-                                .frame(width: 28, height: 28)
-                                .background(Color.glideAccent)
-                                .clipShape(Circle())
-
-                            Text("Appearance")
-                                .font(.system(size: 13, weight: .medium))
-
-                            Spacer()
-
-                            Picker("", selection: Binding(
-                                get: { config.appearanceMode == "dark" ? "dark" : "light" },
-                                set: { config.appearanceMode = $0 }
-                            )) {
-                                Text("Light").tag("light")
-                                Text("Dark").tag("dark")
-                            }
-                            .pickerStyle(.segmented)
-                            .frame(width: 110)
-                        }
-
-                        // Global Shortcut
-                        SettingsRow(
-                            icon: "keyboard",
-                            title: "Global Shortcut",
-                            subtitle: "Toggle Glide menu from anywhere"
-                        ) {
-                            HotkeyRecorderView(hotkey: $config.hotkey)
-                        }
-
-                        // Open at Login
-                        SettingsRow(
-                            icon: "power",
-                            title: "Open at Login",
-                            subtitle: ""
-                        ) {
-                            Toggle("", isOn: Binding(
-                                get: { config.launchAtLogin },
-                                set: { config.launchAtLogin = $0 }
-                            ))
-                            .labelsHidden()
-                            .toggleStyle(SwitchToggleStyle(tint: Color.glideAccent))
-                        }
-
-                        // Automatically Check for Updates
-                        SettingsRow(
-                            icon: "arrow.triangle.2.circlepath",
-                            title: "Auto-Check for Updates",
-                            subtitle: "Notify when a new version is available"
-                        ) {
-                            Toggle("", isOn: $config.autoCheckUpdates)
-                                .labelsHidden()
-                                .toggleStyle(SwitchToggleStyle(tint: Color.glideAccent))
                         }
                     }
                 }
@@ -453,92 +383,4 @@ private struct EdgePickerRow: View {
     }
 }
 
-private struct HotkeyRecorderView: View {
-    @Binding var hotkey: HotkeyCombination?
-    @State private var isRecording: Bool = false
-    @State private var eventMonitor: Any?
-
-    var body: some View {
-        HStack(spacing: 6) {
-            Button(action: {
-                if isRecording {
-                    stopRecording()
-                } else {
-                    startRecording()
-                }
-            }) {
-                HStack(spacing: 5) {
-                    if isRecording {
-                        Text("Type Shortcut…")
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundColor(.white)
-                    } else if let hk = hotkey {
-                        Text(hk.displayString)
-                            .font(.system(size: 12, weight: .semibold, design: .rounded))
-                            .foregroundColor(.primary)
-                    } else {
-                        Text("Record Shortcut")
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundColor(.secondary)
-                    }
-                }
-                .padding(.horizontal, 9)
-                .padding(.vertical, 4)
-                .background(
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .fill(isRecording ? Color.glideAccent : Color.primary.opacity(0.06))
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .stroke(isRecording ? Color.glideAccent : Color.primary.opacity(0.12), lineWidth: 1)
-                )
-            }
-            .buttonStyle(.plain)
-            .focusable(false)
-
-            if hotkey != nil && !isRecording {
-                Button(action: {
-                    hotkey = nil
-                }) {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 13))
-                        .foregroundColor(.secondary)
-                }
-                .buttonStyle(.plain)
-                .focusable(false)
-                .help("Clear shortcut")
-            }
-        }
-        .onDisappear {
-            stopRecording()
-        }
-    }
-
-    private func startRecording() {
-        isRecording = true
-        eventMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown]) { event in
-            if event.keyCode == UInt16(kVK_Escape) {
-                stopRecording()
-                return nil
-            }
-
-            let flags = event.modifierFlags.intersection([.command, .option, .control, .shift])
-            guard !flags.isEmpty else {
-                return nil
-            }
-
-            let carbonMods = HotkeyCombination.carbonModifiers(from: flags)
-            hotkey = HotkeyCombination(keyCode: UInt32(event.keyCode), carbonModifiers: carbonMods)
-            stopRecording()
-            return nil
-        }
-    }
-
-    private func stopRecording() {
-        isRecording = false
-        if let monitor = eventMonitor {
-            NSEvent.removeMonitor(monitor)
-            eventMonitor = nil
-        }
-    }
-}
+public typealias SettingsView = PreferencesView

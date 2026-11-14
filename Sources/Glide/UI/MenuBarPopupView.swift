@@ -137,16 +137,6 @@ public struct MenuBarPopupView: View {
         config.bottomEdgeAction == .nightShift
     }
 
-    private var edgeSummaryText: String {
-        var parts: [String] = []
-        if config.leftEdgeAction != .none { parts.append("L: \(config.leftEdgeAction.displayName)") }
-        if config.rightEdgeAction != .none { parts.append("R: \(config.rightEdgeAction.displayName)") }
-        if config.topEdgeAction != .none { parts.append("T: \(config.topEdgeAction.displayName)") }
-        if config.bottomEdgeAction != .none { parts.append("B: \(config.bottomEdgeAction.displayName)") }
-        if parts.isEmpty { return "All edges off" }
-        return parts.joined(separator: " • ")
-    }
-
     private var mainContent: some View {
         VStack(spacing: 0) {
             // Header
@@ -161,279 +151,307 @@ public struct MenuBarPopupView: View {
             .padding(.top, 14)
             .padding(.bottom, 12)
 
-            // Top Status Card (Horizontal Sliders)
-            VStack(spacing: 14) {
-                // Brightness Slider Row
-                VStack(spacing: 6) {
-                    HStack {
-                        HStack(spacing: 6) {
-                            Image(systemName: "sun.max.fill")
-                                .font(.system(size: 12, weight: .bold))
-                                .foregroundColor(Color(red: 0.95, green: 0.58, blue: 0.15))
-                            Text("BRIGHTNESS")
-                                .font(.system(size: 11, weight: .bold))
-                                .foregroundColor(.secondary)
-                        }
-                        Spacer()
-                        Text("\(Int(round(brightnessVal * 100)))%")
-                            .font(.system(size: 12, weight: .bold, design: .monospaced))
-                            .foregroundColor(.primary)
-                    }
-
-                    HorizontalControlSlider(
-                        value: Binding(
-                            get: { Double(brightnessVal) },
-                            set: { newValue in
-                                let fVal = Float(newValue)
-                                brightnessVal = BrightnessController.shared.setBrightness(fVal)
-                            }
-                        ),
-                        accentColor: Color(red: 0.95, green: 0.58, blue: 0.15)
-                    )
-                }
-
-                // Volume Slider Row
-                VStack(spacing: 6) {
-                    HStack {
-                        HStack(spacing: 6) {
-                            Image(systemName: isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
-                                .font(.system(size: 12, weight: .bold))
-                                .foregroundColor(Color(red: 0.2, green: 0.55, blue: 0.95))
-                            Text(isMuted ? "MUTED" : "VOLUME")
-                                .font(.system(size: 11, weight: .bold))
-                                .foregroundColor(.secondary)
-                        }
-                        Spacer()
-                        Text("\(Int(round(volumeVal * 100)))%")
-                            .font(.system(size: 12, weight: .bold, design: .monospaced))
-                            .foregroundColor(.primary)
-                    }
-
-                    HorizontalControlSlider(
-                        value: Binding(
-                            get: { Double(volumeVal) },
-                            set: { newValue in
-                                let fVal = Float(newValue)
-                                volumeVal = VolumeController.shared.setVolume(fVal)
-                                isMuted = VolumeController.shared.isMuted()
-                            }
-                        ),
-                        accentColor: Color(red: 0.2, green: 0.55, blue: 0.95)
-                    )
-                }
-
-                // Keyboard Backlight Slider Row (if configured on an edge or supported)
-                if hasKeyboardEdge || KeyboardBrightnessController.shared.isSupported {
-                    VStack(spacing: 6) {
-                        HStack {
-                            HStack(spacing: 6) {
-                                Image(systemName: "keyboard.fill")
-                                    .font(.system(size: 12, weight: .bold))
-                                    .foregroundColor(Color(red: 0.15, green: 0.75, blue: 0.85))
-                                Text("KEYBOARD")
-                                    .font(.system(size: 11, weight: .bold))
-                                    .foregroundColor(.secondary)
-                            }
-                            Spacer()
-                            Text("\(Int(round(keyboardVal * 100)))%")
-                                .font(.system(size: 12, weight: .bold, design: .monospaced))
-                                .foregroundColor(.primary)
-                        }
-
-                        HorizontalControlSlider(
-                            value: Binding(
-                                get: { Double(keyboardVal) },
-                                set: { newValue in
-                                    let fVal = Float(newValue)
-                                    keyboardVal = KeyboardBrightnessController.shared.setBrightness(fVal)
-                                }
-                            ),
-                            accentColor: Color(red: 0.15, green: 0.75, blue: 0.85)
-                        )
-                    }
-                }
-
-                // Night Shift Warmth Slider Row (if configured on an edge or supported)
-                if hasNightShiftEdge || NightShiftController.shared.isSupported {
-                    VStack(spacing: 6) {
-                        HStack {
-                            HStack(spacing: 6) {
-                                Image(systemName: "sun.horizon.fill")
-                                    .font(.system(size: 12, weight: .bold))
-                                    .foregroundColor(Color(red: 1.0, green: 0.58, blue: 0.16))
-                                Text("WARMTH")
-                                    .font(.system(size: 11, weight: .bold))
-                                    .foregroundColor(.secondary)
-                            }
-                            Spacer()
-                            Text("\(Int(round(nightShiftVal * 100)))%")
-                                .font(.system(size: 12, weight: .bold, design: .monospaced))
-                                .foregroundColor(.primary)
-                        }
-
-                        HorizontalControlSlider(
-                            value: Binding(
-                                get: { Double(nightShiftVal) },
-                                set: { newValue in
-                                    let fVal = Float(newValue)
-                                    nightShiftVal = NightShiftController.shared.setWarmth(fVal)
-                                }
-                            ),
-                            accentColor: Color(red: 1.0, green: 0.58, blue: 0.16)
-                        )
-                    }
-                }
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 14)
-            .background(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(Color.primary.opacity(0.04))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .stroke(Color.primary.opacity(0.08), lineWidth: 1)
-                    )
-            )
-            .padding(.horizontal, 16)
-            .padding(.bottom, 12)
-
-            // Feature Rows & Sliders
+            // Scrollable Content
             ScrollView(.vertical, showsIndicators: false) {
-                VStack(spacing: 15) {
-                    // Edge Slide Gestures Row
-                    Button(action: {
-                        showSettings = true
-                    }) {
-                        HStack(spacing: 10) {
-                            Image(systemName: "slider.vertical.3")
-                                .font(.system(size: 13, weight: .semibold))
-                                .foregroundColor(.white)
-                                .frame(width: 28, height: 28)
-                                .background(Color.glideAccent)
-                                .clipShape(Circle())
-
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Edge Slide Gestures")
-                                    .font(.system(size: 13, weight: .medium))
-                                    .foregroundColor(.primary)
-                                Text(edgeSummaryText)
-                                    .font(.system(size: 11))
-                                    .foregroundColor(.secondary)
-                                    .lineLimit(1)
-                                    .truncationMode(.tail)
-                            }
-
-                            Spacer()
-
-                            Image(systemName: "chevron.right")
-                                .font(.system(size: 11, weight: .semibold))
-                                .foregroundColor(.secondary)
-                        }
-                    }
-                    .buttonStyle(.plain)
-                    .focusable(false)
-
-                    // Corner Double-Taps Row
-                    Button(action: {
-                        showSettings = true
-                    }) {
-                        HStack(spacing: 10) {
-                            Image(systemName: "hand.tap.fill")
-                                .font(.system(size: 13, weight: .semibold))
-                                .foregroundColor(.white)
-                                .frame(width: 28, height: 28)
-                                .background(Color.glideAccent)
-                                .clipShape(Circle())
-
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Corner Double-Taps")
-                                    .font(.system(size: 13, weight: .medium))
-                                    .foregroundColor(.primary)
-                                Text("Mic, Volume, Media & Lock")
-                                    .font(.system(size: 11))
-                                    .foregroundColor(.secondary)
-                            }
-
-                            Spacer()
-
-                            Image(systemName: "chevron.right")
-                                .font(.system(size: 11, weight: .semibold))
-                                .foregroundColor(.secondary)
-                        }
-                    }
-                    .buttonStyle(.plain)
-                    .focusable(false)
-
-                    // Slider Controls Group
-                    VStack(spacing: 11) {
-                        // Sensitivity Slider
-                        VStack(alignment: .leading, spacing: 6) {
-                            HStack(spacing: 10) {
-                                Image(systemName: "gauge.with.needle")
-                                    .font(.system(size: 13, weight: .semibold))
-                                    .foregroundColor(.white)
-                                    .frame(width: 28, height: 28)
-                                    .background(Color.glideAccent)
-                                    .clipShape(Circle())
-
-                                Text("Sensitivity")
-                                    .font(.system(size: 13, weight: .medium))
-
+                VStack(spacing: 12) {
+                    // Top Status Card (Horizontal Sliders)
+                    VStack(spacing: 12) {
+                        // Brightness Slider Row
+                        VStack(spacing: 6) {
+                            HStack {
+                                HStack(spacing: 6) {
+                                    Image(systemName: "sun.max.fill")
+                                        .font(.system(size: 12, weight: .bold))
+                                        .foregroundColor(Color(red: 0.95, green: 0.58, blue: 0.15))
+                                    Text("BRIGHTNESS")
+                                        .font(.system(size: 11, weight: .bold))
+                                        .foregroundColor(.secondary)
+                                }
                                 Spacer()
-
-                                Text(String(format: "%.1f×", config.brightnessSensitivity))
-                                    .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                                Text("\(Int(round(brightnessVal * 100)))%")
+                                    .font(.system(size: 12, weight: .bold, design: .monospaced))
                                     .foregroundColor(.primary)
                             }
 
-                            CustomStepSlider(
+                            HorizontalControlSlider(
+                                value: Binding(
+                                    get: { Double(brightnessVal) },
+                                    set: { newValue in
+                                        let fVal = Float(newValue)
+                                        brightnessVal = BrightnessController.shared.setBrightness(fVal)
+                                    }
+                                ),
+                                accentColor: Color(red: 0.95, green: 0.58, blue: 0.15)
+                            )
+                        }
+
+                        // Volume Slider Row
+                        VStack(spacing: 6) {
+                            HStack {
+                                HStack(spacing: 6) {
+                                    Image(systemName: isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
+                                        .font(.system(size: 12, weight: .bold))
+                                        .foregroundColor(Color(red: 0.2, green: 0.55, blue: 0.95))
+                                    Text(isMuted ? "MUTED" : "VOLUME")
+                                        .font(.system(size: 11, weight: .bold))
+                                        .foregroundColor(.secondary)
+                                }
+                                Spacer()
+                                Text("\(Int(round(volumeVal * 100)))%")
+                                    .font(.system(size: 12, weight: .bold, design: .monospaced))
+                                    .foregroundColor(.primary)
+                            }
+
+                            HorizontalControlSlider(
+                                value: Binding(
+                                    get: { Double(volumeVal) },
+                                    set: { newValue in
+                                        let fVal = Float(newValue)
+                                        volumeVal = VolumeController.shared.setVolume(fVal)
+                                        isMuted = VolumeController.shared.isMuted()
+                                    }
+                                ),
+                                accentColor: Color(red: 0.2, green: 0.55, blue: 0.95)
+                            )
+                        }
+
+                        // Keyboard Backlight Slider Row (if configured on an edge or supported)
+                        if hasKeyboardEdge || KeyboardBrightnessController.shared.isSupported {
+                            VStack(spacing: 6) {
+                                HStack {
+                                    HStack(spacing: 6) {
+                                        Image(systemName: "keyboard.fill")
+                                            .font(.system(size: 12, weight: .bold))
+                                            .foregroundColor(Color(red: 0.15, green: 0.75, blue: 0.85))
+                                        Text("KEYBOARD")
+                                            .font(.system(size: 11, weight: .bold))
+                                            .foregroundColor(.secondary)
+                                    }
+                                    Spacer()
+                                    Text("\(Int(round(keyboardVal * 100)))%")
+                                        .font(.system(size: 12, weight: .bold, design: .monospaced))
+                                        .foregroundColor(.primary)
+                                }
+
+                                HorizontalControlSlider(
+                                    value: Binding(
+                                        get: { Double(keyboardVal) },
+                                        set: { newValue in
+                                            let fVal = Float(newValue)
+                                            keyboardVal = KeyboardBrightnessController.shared.setBrightness(fVal)
+                                        }
+                                    ),
+                                    accentColor: Color(red: 0.15, green: 0.75, blue: 0.85)
+                                )
+                            }
+                        }
+
+                        // Night Shift Warmth Slider Row (if configured on an edge or supported)
+                        if hasNightShiftEdge || NightShiftController.shared.isSupported {
+                            VStack(spacing: 6) {
+                                HStack {
+                                    HStack(spacing: 6) {
+                                        Image(systemName: "sun.horizon.fill")
+                                            .font(.system(size: 12, weight: .bold))
+                                            .foregroundColor(Color(red: 1.0, green: 0.58, blue: 0.16))
+                                        Text("WARMTH")
+                                            .font(.system(size: 11, weight: .bold))
+                                            .foregroundColor(.secondary)
+                                    }
+                                    Spacer()
+                                    Text("\(Int(round(nightShiftVal * 100)))%")
+                                        .font(.system(size: 12, weight: .bold, design: .monospaced))
+                                        .foregroundColor(.primary)
+                                }
+
+                                HorizontalControlSlider(
+                                    value: Binding(
+                                        get: { Double(nightShiftVal) },
+                                        set: { newValue in
+                                            let fVal = Float(newValue)
+                                            nightShiftVal = NightShiftController.shared.setWarmth(fVal)
+                                        }
+                                    ),
+                                    accentColor: Color(red: 1.0, green: 0.58, blue: 0.16)
+                                )
+                            }
+                        }
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 12)
+                    .background(
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .fill(Color.primary.opacity(0.04))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                    .stroke(Color.primary.opacity(0.08), lineWidth: 1)
+                            )
+                    )
+
+                    // Calibration Card (Sensitivity & Edge Width)
+                    VStack(spacing: 12) {
+                        // Sensitivity Slider Row
+                        VStack(spacing: 6) {
+                            HStack {
+                                HStack(spacing: 6) {
+                                    Image(systemName: "gauge.with.needle")
+                                        .font(.system(size: 12, weight: .bold))
+                                        .foregroundColor(Color(red: 0.62, green: 0.38, blue: 0.95))
+                                    Text("SENSITIVITY")
+                                        .font(.system(size: 11, weight: .bold))
+                                        .foregroundColor(.secondary)
+                                }
+                                Spacer()
+                                Text(String(format: "%.1f×", config.brightnessSensitivity))
+                                    .font(.system(size: 12, weight: .bold, design: .monospaced))
+                                    .foregroundColor(.primary)
+                            }
+
+                            HorizontalControlSlider(
                                 value: Binding(
                                     get: { config.brightnessSensitivity },
                                     set: {
-                                        config.brightnessSensitivity = $0
-                                        config.volumeSensitivity = $0
-                                        config.keyboardSensitivity = $0
-                                        config.nightShiftSensitivity = $0
+                                        let stepped = (round($0 * 10) / 10)
+                                        config.brightnessSensitivity = stepped
+                                        config.volumeSensitivity = stepped
+                                        config.keyboardSensitivity = stepped
+                                        config.nightShiftSensitivity = stepped
                                     }
                                 ),
                                 range: 0.4...2.6,
-                                steps: 9
+                                accentColor: Color(red: 0.62, green: 0.38, blue: 0.95)
                             )
-                            .padding(.leading, 38)
                         }
 
-                        // Edge Width Slider
-                        VStack(alignment: .leading, spacing: 6) {
-                            HStack(spacing: 10) {
-                                Image(systemName: "arrow.left.and.right")
-                                    .font(.system(size: 13, weight: .semibold))
-                                    .foregroundColor(.white)
-                                    .frame(width: 28, height: 28)
-                                    .background(Color.glideAccent)
-                                    .clipShape(Circle())
-
-                                Text("Edge Width")
-                                    .font(.system(size: 13, weight: .medium))
-
+                        // Edge Width Slider Row
+                        VStack(spacing: 6) {
+                            HStack {
+                                HStack(spacing: 6) {
+                                    Image(systemName: "arrow.left.and.right")
+                                        .font(.system(size: 12, weight: .bold))
+                                        .foregroundColor(Color(red: 0.18, green: 0.76, blue: 0.60))
+                                    Text("EDGE WIDTH")
+                                        .font(.system(size: 11, weight: .bold))
+                                        .foregroundColor(.secondary)
+                                }
                                 Spacer()
-
                                 Text("\(Int(round(config.edgeZoneWidth * 100)))%")
-                                    .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                                    .font(.system(size: 12, weight: .bold, design: .monospaced))
                                     .foregroundColor(.primary)
                             }
 
-                            CustomStepSlider(
-                                value: $config.edgeZoneWidth,
+                            HorizontalControlSlider(
+                                value: Binding(
+                                    get: { config.edgeZoneWidth },
+                                    set: {
+                                        config.edgeZoneWidth = (round($0 * 100) / 100)
+                                    }
+                                ),
                                 range: 0.04...0.15,
-                                steps: 8
+                                accentColor: Color(red: 0.18, green: 0.76, blue: 0.60)
                             )
-                            .padding(.leading, 38)
                         }
                     }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 12)
+                    .background(
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .fill(Color.primary.opacity(0.04))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                    .stroke(Color.primary.opacity(0.08), lineWidth: 1)
+                            )
+                    )
+
+                    // General Card
+                    VStack(spacing: 12) {
+                        // Appearance Row
+                        HStack {
+                            HStack(spacing: 6) {
+                                Image(systemName: "circle.lefthalf.filled")
+                                    .font(.system(size: 12, weight: .bold))
+                                    .foregroundColor(Color(red: 0.22, green: 0.55, blue: 0.98))
+                                Text("APPEARANCE")
+                                    .font(.system(size: 11, weight: .bold))
+                                    .foregroundColor(.secondary)
+                            }
+                            Spacer()
+                            Picker("", selection: Binding(
+                                get: { config.appearanceMode == "dark" ? "dark" : "light" },
+                                set: { config.appearanceMode = $0 }
+                            )) {
+                                Text("Light").tag("light")
+                                Text("Dark").tag("dark")
+                            }
+                            .pickerStyle(.segmented)
+                            .frame(width: 110)
+                        }
+
+                        // Global Shortcut Row
+                        HStack {
+                            HStack(spacing: 6) {
+                                Image(systemName: "keyboard")
+                                    .font(.system(size: 12, weight: .bold))
+                                    .foregroundColor(Color(red: 0.95, green: 0.40, blue: 0.60))
+                                Text("SHORTCUT")
+                                    .font(.system(size: 11, weight: .bold))
+                                    .foregroundColor(.secondary)
+                            }
+                            Spacer()
+                            HotkeyRecorderView(hotkey: $config.hotkey)
+                        }
+
+                        // Open at Login Row
+                        HStack {
+                            HStack(spacing: 6) {
+                                Image(systemName: "power")
+                                    .font(.system(size: 12, weight: .bold))
+                                    .foregroundColor(Color(red: 0.30, green: 0.78, blue: 0.48))
+                                Text("OPEN AT LOGIN")
+                                    .font(.system(size: 11, weight: .bold))
+                                    .foregroundColor(.secondary)
+                            }
+                            Spacer()
+                            Toggle("", isOn: Binding(
+                                get: { config.launchAtLogin },
+                                set: { config.launchAtLogin = $0 }
+                            ))
+                            .labelsHidden()
+                            .toggleStyle(SwitchToggleStyle(tint: Color.glideAccent))
+                        }
+
+                        // Auto Updates Row
+                        HStack {
+                            HStack(spacing: 6) {
+                                Image(systemName: "arrow.triangle.2.circlepath")
+                                    .font(.system(size: 12, weight: .bold))
+                                    .foregroundColor(Color(red: 0.98, green: 0.65, blue: 0.15))
+                                Text("AUTO-UPDATES")
+                                    .font(.system(size: 11, weight: .bold))
+                                    .foregroundColor(.secondary)
+                            }
+                            Spacer()
+                            Toggle("", isOn: $config.autoCheckUpdates)
+                                .labelsHidden()
+                                .toggleStyle(SwitchToggleStyle(tint: Color.glideAccent))
+                        }
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 12)
+                    .background(
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .fill(Color.primary.opacity(0.04))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                    .stroke(Color.primary.opacity(0.08), lineWidth: 1)
+                            )
+                    )
                 }
                 .padding(.horizontal, 16)
-                .padding(.vertical, 6)
+                .padding(.bottom, 6)
             }
+
+            Spacer(minLength: 4)
 
             Divider()
                 .padding(.top, 4)
@@ -442,9 +460,9 @@ public struct MenuBarPopupView: View {
             HStack {
                 Button(action: { showSettings = true }) {
                     HStack(spacing: 5) {
-                        Image(systemName: "gearshape")
+                        Image(systemName: "slider.horizontal.3")
                             .font(.system(size: 13))
-                        Text("Settings")
+                        Text("Preferences")
                             .font(.system(size: 13, weight: .medium))
 
                         Text("⌘,")
@@ -490,74 +508,18 @@ public struct MenuBarPopupView: View {
     }
 }
 
-/// Custom slider with purple fill, white thumb knob, and subtle tick dots matching menubar-main.png.
-struct CustomStepSlider: View {
-    @Binding var value: Double
-    let range: ClosedRange<Double>
-    let steps: Int
-
-    var body: some View {
-        GeometryReader { geo in
-            let width = geo.size.width
-            let normalized = max(0, min(1, (value - range.lowerBound) / (range.upperBound - range.lowerBound)))
-            let thumbX = CGFloat(normalized) * (width - 20) + 10
-
-            ZStack(alignment: .leading) {
-                // Background track
-                Capsule()
-                    .fill(Color.primary.opacity(0.08))
-                    .frame(height: 18)
-
-                // Tick dots
-                HStack(spacing: 0) {
-                    ForEach(0..<steps, id: \.self) { i in
-                        Circle()
-                            .fill(Color.primary.opacity(0.2))
-                            .frame(width: 3, height: 3)
-                        if i < steps - 1 {
-                            Spacer()
-                        }
-                    }
-                }
-                .padding(.horizontal, 10)
-
-                // Active purple fill
-                Capsule()
-                    .fill(Color.glideAccent)
-                    .frame(width: thumbX + 6, height: 18)
-
-                // White circular thumb knob
-                Circle()
-                    .fill(Color.white)
-                    .frame(width: 14, height: 14)
-                    .shadow(color: .black.opacity(0.2), radius: 2, x: 0, y: 1)
-                    .position(x: thumbX, y: 9)
-            }
-            .contentShape(Rectangle())
-            .gesture(
-                DragGesture(minimumDistance: 0)
-                    .onChanged { gesture in
-                        let clampedX = max(0, min(width, gesture.location.x))
-                        let percent = Double(clampedX / width)
-                        let rawVal = range.lowerBound + percent * (range.upperBound - range.lowerBound)
-                        value = max(range.lowerBound, min(range.upperBound, rawVal))
-                    }
-            )
-        }
-        .frame(height: 18)
-    }
-}
-
-/// Interactive horizontal slider for direct brightness and volume dragging.
+/// Interactive horizontal slider with customizable range and accent color.
 struct HorizontalControlSlider: View {
-    @Binding var value: Double // 0.0 ... 1.0
+    @Binding var value: Double
+    var range: ClosedRange<Double> = 0.0...1.0
     let accentColor: Color
 
     var body: some View {
         GeometryReader { geo in
             let width = geo.size.width
-            let clampedVal = max(0.0, min(1.0, value))
-            let thumbX = CGFloat(clampedVal) * (width - 16) + 8
+            let clampedVal = max(range.lowerBound, min(range.upperBound, value))
+            let normalized = (range.upperBound > range.lowerBound) ? (clampedVal - range.lowerBound) / (range.upperBound - range.lowerBound) : 0.0
+            let thumbX = CGFloat(normalized) * (width - 16) + 8
 
             ZStack(alignment: .leading) {
                 // Background track
@@ -583,7 +545,8 @@ struct HorizontalControlSlider: View {
                     .onChanged { gesture in
                         let clampedX = max(0, min(width, gesture.location.x))
                         let percent = Double(clampedX / width)
-                        value = max(0.0, min(1.0, percent))
+                        let rawVal = range.lowerBound + percent * (range.upperBound - range.lowerBound)
+                        value = max(range.lowerBound, min(range.upperBound, rawVal))
                     }
             )
         }

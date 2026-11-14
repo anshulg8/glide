@@ -218,7 +218,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         let appMenu = NSMenu(title: "Glide")
 
         let aboutItem = NSMenuItem(title: "About Glide", action: #selector(openAboutWindow), keyEquivalent: "")
-        let settingsItem = NSMenuItem(title: "Settings…", action: #selector(openSettingsWindow), keyEquivalent: ",")
+        let settingsItem = NSMenuItem(title: "Preferences…", action: #selector(openSettingsWindow), keyEquivalent: ",")
         let closeItem = NSMenuItem(title: "Close Window", action: #selector(closeActiveWindow), keyEquivalent: "w")
         let quitItem = NSMenuItem(title: "Quit Glide", action: #selector(requestQuitConfirmation), keyEquivalent: "q")
 
@@ -322,7 +322,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
     private func showContextMenu(button: NSStatusBarButton) {
         let menu = NSMenu()
-        menu.addItem(NSMenuItem(title: "Settings…", action: #selector(openSettingsWindow), keyEquivalent: ","))
+        menu.addItem(NSMenuItem(title: "Preferences…", action: #selector(openSettingsWindow), keyEquivalent: ","))
         menu.addItem(NSMenuItem(title: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: ""))
         menu.addItem(NSMenuItem(title: "About Glide…", action: #selector(openAboutWindow), keyEquivalent: ""))
         menu.addItem(NSMenuItem.separator())
@@ -362,7 +362,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
                 defer: false
             )
             win.center()
-            win.title = "Glide Settings"
+            win.title = "Glide Preferences"
             win.isReleasedWhenClosed = false
             let hosting = NSHostingView(
                 rootView: SettingsView(
