@@ -39,66 +39,33 @@ public enum EdgeAction: String, CaseIterable, Identifiable, Codable {
     }
 }
 
-/// Actions triggered by double-tapping trackpad corners.
-public enum CornerAction: String, CaseIterable, Identifiable, Codable {
+/// Actions triggered by discrete tap gestures (corner double-taps, three-finger tap).
+public enum TapAction: String, CaseIterable, Identifiable, Codable {
     case none = "none"
-    case muteVolume = "mute_volume"
     case muteMic = "mute_mic"
+    case muteVolume = "mute_volume"
     case playPause = "play_pause"
     case nextTrack = "next_track"
     case previousTrack = "previous_track"
-    case lockScreen = "lock_screen"
-
-    public var id: String { rawValue }
-
-    public var displayName: String {
-        switch self {
-        case .none: return "Off"
-        case .muteVolume: return "Mute Volume"
-        case .muteMic: return "Mute Mic"
-        case .playPause: return "Play / Pause"
-        case .nextTrack: return "Next Track"
-        case .previousTrack: return "Previous Track"
-        case .lockScreen: return "Lock Screen"
-        }
-    }
-
-    public var iconName: String {
-        switch self {
-        case .none: return "slash.circle"
-        case .muteVolume: return "speaker.slash.fill"
-        case .muteMic: return "mic.slash.fill"
-        case .playPause: return "playpause.fill"
-        case .nextTrack: return "forward.fill"
-        case .previousTrack: return "backward.fill"
-        case .lockScreen: return "lock.fill"
-        }
-    }
-}
-
-/// Actions triggered by tapping three fingers anywhere on the trackpad.
-public enum ThreeFingerTapAction: String, CaseIterable, Identifiable, Codable {
-    case none = "none"
-    case muteMic = "mute_mic"
-    case playPause = "play_pause"
-    case lockScreen = "lock_screen"
-    case muteVolume = "mute_volume"
     case toggleAudioOutput = "toggle_audio_output"
     case toggleNightShift = "toggle_night_shift"
     case hideActiveApp = "hide_active_app"
+    case lockScreen = "lock_screen"
 
     public var id: String { rawValue }
 
     public var displayName: String {
         switch self {
         case .none: return "Off"
-        case .muteMic: return "Toggle Microphone Mute"
-        case .playPause: return "Play / Pause Media"
-        case .lockScreen: return "Lock Screen"
+        case .muteMic: return "Mute Microphone"
         case .muteVolume: return "Mute Volume"
-        case .toggleAudioOutput: return "Toggle Audio (Speakers ↔ Headphones)"
+        case .playPause: return "Play / Pause Media"
+        case .nextTrack: return "Next Track"
+        case .previousTrack: return "Previous Track"
+        case .toggleAudioOutput: return "Toggle Audio"
         case .toggleNightShift: return "Toggle Night Shift"
         case .hideActiveApp: return "Hide Frontmost App"
+        case .lockScreen: return "Lock Screen"
         }
     }
 
@@ -106,15 +73,20 @@ public enum ThreeFingerTapAction: String, CaseIterable, Identifiable, Codable {
         switch self {
         case .none: return "slash.circle"
         case .muteMic: return "mic.slash.fill"
-        case .playPause: return "playpause.fill"
-        case .lockScreen: return "lock.fill"
         case .muteVolume: return "speaker.slash.fill"
+        case .playPause: return "playpause.fill"
+        case .nextTrack: return "forward.fill"
+        case .previousTrack: return "backward.fill"
         case .toggleAudioOutput: return "headphones"
         case .toggleNightShift: return "sun.horizon.fill"
         case .hideActiveApp: return "eye.slash.fill"
+        case .lockScreen: return "lock.fill"
         }
     }
 }
+
+public typealias CornerAction = TapAction
+public typealias ThreeFingerTapAction = TapAction
 
 /// Persistent user configuration for Glide trackpad gestures.
 @Observable
@@ -160,11 +132,11 @@ public final class GestureConfiguration {
     public static let defaultFineControlEnabled: Bool = true
     public static let defaultAppearance: String = "system"
     public static let defaultAutoCheckUpdates: Bool = true
-    public static let defaultTopLeftAction: CornerAction = .muteMic
-    public static let defaultTopRightAction: CornerAction = .muteVolume
-    public static let defaultBottomLeftAction: CornerAction = .playPause
-    public static let defaultBottomRightAction: CornerAction = .none
-    public static let defaultThreeFingerTapAction: ThreeFingerTapAction = .none
+    public static let defaultTopLeftAction: TapAction = .muteMic
+    public static let defaultTopRightAction: TapAction = .muteVolume
+    public static let defaultBottomLeftAction: TapAction = .playPause
+    public static let defaultBottomRightAction: TapAction = .none
+    public static let defaultThreeFingerTapAction: TapAction = .none
     public static let defaultLeftEdgeAction: EdgeAction = .brightness
     public static let defaultRightEdgeAction: EdgeAction = .volume
     public static let defaultTopEdgeAction: EdgeAction = .none
@@ -219,23 +191,23 @@ public final class GestureConfiguration {
         didSet { UserDefaults.standard.set(autoCheckUpdates, forKey: Self.autoCheckUpdatesKey) }
     }
 
-    public var topLeftAction: CornerAction {
+    public var topLeftAction: TapAction {
         didSet { UserDefaults.standard.set(topLeftAction.rawValue, forKey: Self.topLeftActionKey) }
     }
 
-    public var topRightAction: CornerAction {
+    public var topRightAction: TapAction {
         didSet { UserDefaults.standard.set(topRightAction.rawValue, forKey: Self.topRightActionKey) }
     }
 
-    public var bottomLeftAction: CornerAction {
+    public var bottomLeftAction: TapAction {
         didSet { UserDefaults.standard.set(bottomLeftAction.rawValue, forKey: Self.bottomLeftActionKey) }
     }
 
-    public var bottomRightAction: CornerAction {
+    public var bottomRightAction: TapAction {
         didSet { UserDefaults.standard.set(bottomRightAction.rawValue, forKey: Self.bottomRightActionKey) }
     }
 
-    public var threeFingerTapAction: ThreeFingerTapAction {
+    public var threeFingerTapAction: TapAction {
         didSet { UserDefaults.standard.set(threeFingerTapAction.rawValue, forKey: Self.threeFingerTapActionKey) }
     }
 
@@ -310,31 +282,31 @@ public final class GestureConfiguration {
         self.appearanceMode = defaults.string(forKey: Self.appearanceKey) ?? Self.defaultAppearance
         self.autoCheckUpdates = defaults.object(forKey: Self.autoCheckUpdatesKey) as? Bool ?? Self.defaultAutoCheckUpdates
 
-        if let raw = defaults.string(forKey: Self.topLeftActionKey), let action = CornerAction(rawValue: raw) {
+        if let raw = defaults.string(forKey: Self.topLeftActionKey), let action = TapAction(rawValue: raw) {
             self.topLeftAction = action
         } else {
             self.topLeftAction = Self.defaultTopLeftAction
         }
 
-        if let raw = defaults.string(forKey: Self.topRightActionKey), let action = CornerAction(rawValue: raw) {
+        if let raw = defaults.string(forKey: Self.topRightActionKey), let action = TapAction(rawValue: raw) {
             self.topRightAction = action
         } else {
             self.topRightAction = Self.defaultTopRightAction
         }
 
-        if let raw = defaults.string(forKey: Self.bottomLeftActionKey), let action = CornerAction(rawValue: raw) {
+        if let raw = defaults.string(forKey: Self.bottomLeftActionKey), let action = TapAction(rawValue: raw) {
             self.bottomLeftAction = action
         } else {
             self.bottomLeftAction = Self.defaultBottomLeftAction
         }
 
-        if let raw = defaults.string(forKey: Self.bottomRightActionKey), let action = CornerAction(rawValue: raw) {
+        if let raw = defaults.string(forKey: Self.bottomRightActionKey), let action = TapAction(rawValue: raw) {
             self.bottomRightAction = action
         } else {
             self.bottomRightAction = Self.defaultBottomRightAction
         }
 
-        if let raw = defaults.string(forKey: Self.threeFingerTapActionKey), let action = ThreeFingerTapAction(rawValue: raw) {
+        if let raw = defaults.string(forKey: Self.threeFingerTapActionKey), let action = TapAction(rawValue: raw) {
             self.threeFingerTapAction = action
         } else {
             self.threeFingerTapAction = Self.defaultThreeFingerTapAction

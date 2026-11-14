@@ -26,8 +26,13 @@ public final class NightShiftController {
 
     private var currentLevel: Float = 0.5
     private var isNightShiftActive: Bool = false
+    private var lastActiveWarmth: Float = 0.5
 
     private init() {
+        let saved = UserDefaults.standard.float(forKey: "glide_last_night_shift_warmth")
+        if saved > 0.05 {
+            self.lastActiveWarmth = saved
+        }
         loadCoreBrightness()
         syncInitialState()
     }
@@ -85,6 +90,8 @@ public final class NightShiftController {
         }
         if !isNightShiftActive {
             currentLevel = 0.0
+        } else if currentLevel > 0.05 {
+            lastActiveWarmth = currentLevel
         }
     }
 
@@ -97,11 +104,29 @@ public final class NightShiftController {
         return currentLevel
     }
 
+    /// Toggles Night Shift between Off (0.0) and the user's previously set warmth.
+    @discardableResult
+    public func toggle() -> Float {
+        if currentLevel > 0.01 {
+            lastActiveWarmth = currentLevel
+            UserDefaults.standard.set(lastActiveWarmth, forKey: "glide_last_night_shift_warmth")
+            return setWarmth(0.0)
+        } else {
+            let restore = max(0.15, lastActiveWarmth)
+            return setWarmth(restore)
+        }
+    }
+
     /// Sets Night Shift warmth (0.0 ... 1.0).
     @discardableResult
     public func setWarmth(_ value: Float) -> Float {
         let clamped = max(0.0, min(1.0, value))
         currentLevel = clamped
+
+        if clamped > 0.05 {
+            lastActiveWarmth = clamped
+            UserDefaults.standard.set(lastActiveWarmth, forKey: "glide_last_night_shift_warmth")
+        }
 
         guard let client, let setFn = setStrengthFn, let setSel = setStrengthSel else {
             return clamped

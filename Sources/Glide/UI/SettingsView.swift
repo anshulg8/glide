@@ -80,10 +80,10 @@ public struct SettingsView: View {
                         .foregroundColor(.secondary)
 
                     VStack(spacing: 10) {
-                        CornerPickerRow(cornerTitle: "Top-Left", action: $config.topLeftAction)
-                        CornerPickerRow(cornerTitle: "Top-Right", action: $config.topRightAction)
-                        CornerPickerRow(cornerTitle: "Bottom-Left", action: $config.bottomLeftAction)
-                        CornerPickerRow(cornerTitle: "Bottom-Right", action: $config.bottomRightAction)
+                        TapActionPickerRow(title: "Top-Left", action: $config.topLeftAction)
+                        TapActionPickerRow(title: "Top-Right", action: $config.topRightAction)
+                        TapActionPickerRow(title: "Bottom-Left", action: $config.bottomLeftAction)
+                        TapActionPickerRow(title: "Bottom-Right", action: $config.bottomRightAction)
                     }
                 }
 
@@ -96,7 +96,7 @@ public struct SettingsView: View {
                         .foregroundColor(.secondary)
 
                     VStack(spacing: 10) {
-                        ThreeFingerTapRow(action: $config.threeFingerTapAction)
+                        TapActionPickerRow(title: "Tap Anywhere", subtitle: "Quick tap with 3 fingers", action: $config.threeFingerTapAction)
                     }
                 }
 
@@ -357,9 +357,10 @@ private struct SettingsRow<Trailing: View>: View {
     }
 }
 
-private struct CornerPickerRow: View {
-    let cornerTitle: String
-    @Binding var action: CornerAction
+private struct TapActionPickerRow: View {
+    let title: String
+    var subtitle: String? = nil
+    @Binding var action: TapAction
 
     var body: some View {
         HStack(spacing: 10) {
@@ -371,20 +372,25 @@ private struct CornerPickerRow: View {
                 .clipShape(Circle())
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(cornerTitle)
+                Text(title)
                     .font(.system(size: 13, weight: .medium))
                     .foregroundColor(.primary)
+                if let subtitle {
+                    Text(subtitle)
+                        .font(.system(size: 11))
+                        .foregroundColor(.secondary)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
             Picker("", selection: $action) {
-                ForEach(CornerAction.allCases) { opt in
+                ForEach(TapAction.allCases) { opt in
                     Text(opt.displayName).tag(opt)
                 }
             }
             .labelsHidden()
             .pickerStyle(.menu)
-            .frame(width: 145)
+            .frame(width: 155)
         }
     }
 }
@@ -411,40 +417,6 @@ private struct EdgePickerRow: View {
 
             Picker("", selection: $action) {
                 ForEach(EdgeAction.allCases) { opt in
-                    Text(opt.displayName).tag(opt)
-                }
-            }
-            .labelsHidden()
-            .pickerStyle(.menu)
-            .frame(width: 155)
-        }
-    }
-}
-
-private struct ThreeFingerTapRow: View {
-    @Binding var action: ThreeFingerTapAction
-
-    var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: action.iconName)
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundColor(.white)
-                .frame(width: 28, height: 28)
-                .background(action == .none ? Color.secondary.opacity(0.35) : Color.glideAccent)
-                .clipShape(Circle())
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Tap Anywhere")
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundColor(.primary)
-                Text("Quick tap with 3 fingers")
-                    .font(.system(size: 11))
-                    .foregroundColor(.secondary)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-
-            Picker("", selection: $action) {
-                ForEach(ThreeFingerTapAction.allCases) { opt in
                     Text(opt.displayName).tag(opt)
                 }
             }

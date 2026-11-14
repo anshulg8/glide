@@ -690,7 +690,7 @@ public final class TrackpadGestureManager {
         return nil
     }
 
-    private func actionFor(corner: TrackpadCorner) -> CornerAction {
+    private func actionFor(corner: TrackpadCorner) -> TapAction {
         switch corner {
         case .topLeft: return config.topLeftAction
         case .topRight: return config.topRightAction

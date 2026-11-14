@@ -41,10 +41,18 @@ public final class SystemActionController {
 
     // MARK: - Action Execution
 
-    public func execute(_ action: CornerAction) {
+    public func execute(_ action: TapAction) {
         switch action {
         case .none:
             break
+
+        case .muteMic:
+            let isMuted = toggleMicMute()
+            if GestureConfiguration.shared.showOverlay {
+                DispatchQueue.main.async {
+                    GestureOverlayController.shared.showMic(isMuted: isMuted)
+                }
+            }
 
         case .muteVolume:
             let isMuted = VolumeController.shared.toggleMute()
@@ -52,14 +60,6 @@ public final class SystemActionController {
             if GestureConfiguration.shared.showOverlay {
                 DispatchQueue.main.async {
                     GestureOverlayController.shared.show(type: .volume, value: currentVol, isMuted: isMuted)
-                }
-            }
-
-        case .muteMic:
-            let isMuted = toggleMicMute()
-            if GestureConfiguration.shared.showOverlay {
-                DispatchQueue.main.async {
-                    GestureOverlayController.shared.showMic(isMuted: isMuted)
                 }
             }
 
@@ -87,58 +87,6 @@ public final class SystemActionController {
                 }
             }
 
-        case .lockScreen:
-            if GestureConfiguration.shared.showOverlay {
-                DispatchQueue.main.async {
-                    GestureOverlayController.shared.showMedia(title: "Lock Screen", icon: "lock.fill")
-                }
-            }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
-                self?.lockScreenFunc?()
-            }
-        }
-    }
-
-    public func execute(_ action: ThreeFingerTapAction) {
-        switch action {
-        case .none:
-            break
-
-        case .muteMic:
-            let isMuted = toggleMicMute()
-            if GestureConfiguration.shared.showOverlay {
-                DispatchQueue.main.async {
-                    GestureOverlayController.shared.showMic(isMuted: isMuted)
-                }
-            }
-
-        case .playPause:
-            _ = mrSendCommand?(0, nil) // kMRTogglePlayPause = 0
-            if GestureConfiguration.shared.showOverlay {
-                DispatchQueue.main.async {
-                    GestureOverlayController.shared.showMedia(title: "Play / Pause", icon: "playpause.fill")
-                }
-            }
-
-        case .lockScreen:
-            if GestureConfiguration.shared.showOverlay {
-                DispatchQueue.main.async {
-                    GestureOverlayController.shared.showMedia(title: "Lock Screen", icon: "lock.fill")
-                }
-            }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
-                self?.lockScreenFunc?()
-            }
-
-        case .muteVolume:
-            let isMuted = VolumeController.shared.toggleMute()
-            let currentVol = VolumeController.shared.currentVolume()
-            if GestureConfiguration.shared.showOverlay {
-                DispatchQueue.main.async {
-                    GestureOverlayController.shared.show(type: .volume, value: currentVol, isMuted: isMuted)
-                }
-            }
-
         case .toggleAudioOutput:
             let devices = AudioDeviceController.shared.outputDevices()
             guard !devices.isEmpty else { break }
@@ -161,12 +109,10 @@ public final class SystemActionController {
             }
 
         case .toggleNightShift:
-            let current = NightShiftController.shared.currentWarmth()
-            let target: Float = current > 0.05 ? 0.0 : 0.6
-            NightShiftController.shared.setWarmth(target)
+            let newWarmth = NightShiftController.shared.toggle()
             if GestureConfiguration.shared.showOverlay {
                 DispatchQueue.main.async {
-                    GestureOverlayController.shared.show(type: .nightShift, value: target)
+                    GestureOverlayController.shared.show(type: .nightShift, value: newWarmth)
                 }
             }
 
@@ -180,10 +126,22 @@ public final class SystemActionController {
                     }
                 }
             }
+
+        case .lockScreen:
+            if GestureConfiguration.shared.showOverlay {
+                DispatchQueue.main.async {
+                    GestureOverlayController.shared.showMedia(title: "Lock Screen", icon: "lock.fill")
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
+                self?.lockScreenFunc?()
+            }
         }
     }
 
     // MARK: - CoreAudio Microphone Management
+
+    private var lastInputVolume: Float32 = 0.75
 
     private func defaultInputDeviceID() -> AudioDeviceID? {
         var address = AudioObjectPropertyAddress(
@@ -238,11 +196,21 @@ public final class SystemActionController {
         let size = UInt32(MemoryLayout<UInt32>.size)
         let status = AudioObjectSetPropertyData(deviceID, &address, 0, nil, size, &val)
 
-        // Fallback if mute property not supported: set volume to 0 or 1
+        // Fallback if mute property not supported: preserve and restore previous volume
         if status != noErr {
             address.mSelector = kAudioDevicePropertyVolumeScalar
-            var vol: Float32 = muted ? 0.0 : 1.0
-            _ = AudioObjectSetPropertyData(deviceID, &address, 0, nil, size, &vol)
+            if muted {
+                var currentVol: Float32 = 1.0
+                var volSize = UInt32(MemoryLayout<Float32>.size)
+                if AudioObjectGetPropertyData(deviceID, &address, 0, nil, &volSize, &currentVol) == noErr, currentVol > 0.05 {
+                    lastInputVolume = currentVol
+                }
+                var zero: Float32 = 0.0
+                _ = AudioObjectSetPropertyData(deviceID, &address, 0, nil, size, &zero)
+            } else {
+                var restore = max(0.2, lastInputVolume)
+                _ = AudioObjectSetPropertyData(deviceID, &address, 0, nil, size, &restore)
+            }
         }
     }
 
