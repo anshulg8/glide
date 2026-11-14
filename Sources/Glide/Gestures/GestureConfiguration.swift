@@ -145,8 +145,8 @@ public final class GestureConfiguration {
     public static let defaultThreeFingerTapAction: TapAction = .none
     public static let defaultLeftEdgeAction: EdgeAction = .brightness
     public static let defaultRightEdgeAction: EdgeAction = .volume
-    public static let defaultTopEdgeAction: EdgeAction = .none
-    public static let defaultBottomEdgeAction: EdgeAction = .none
+    public static let defaultTopEdgeAction: EdgeAction = .keyboardBacklight
+    public static let defaultBottomEdgeAction: EdgeAction = .nightShift
 
     // MARK: - Observable Properties with UserDefaults backing
 
