@@ -214,221 +214,105 @@ public struct MenuBarPopupView: View {
                     // Top Status Card (Horizontal Sliders - dynamically displayed based on configured edges)
                     if hasAnySliderEdge {
                         VStack(spacing: 12) {
-                            // Brightness Slider Row
                             if hasBrightnessEdge {
-                                VStack(spacing: 6) {
-                                    HStack {
-                                        HStack(spacing: 6) {
-                                            Image(systemName: "sun.max.fill")
-                                                .font(.system(size: 12, weight: .bold))
-                                                .foregroundColor(Color(red: 0.95, green: 0.58, blue: 0.15))
-                                            Text("BRIGHTNESS")
-                                                .font(.system(size: 11, weight: .bold))
-                                                .foregroundColor(.secondary)
-                                            edgeBadge(for: .brightness, accentColor: Color(red: 0.95, green: 0.58, blue: 0.15))
-                                        }
-                                        Spacer()
-                                        Text("\(Int(round(brightnessVal * 100)))%")
-                                            .font(.system(size: 12, weight: .bold, design: .monospaced))
-                                            .foregroundColor(.primary)
-                                    }
-
-                                    HorizontalControlSlider(
-                                        value: Binding(
-                                            get: { Double(brightnessVal) },
-                                            set: { newValue in
-                                                let fVal = Float(newValue)
-                                                brightnessVal = BrightnessController.shared.setBrightness(fVal)
-                                            }
-                                        ),
-                                        accentColor: Color(red: 0.95, green: 0.58, blue: 0.15)
-                                    )
+                                ControlSliderRow(
+                                    icon: "sun.max.fill",
+                                    title: "BRIGHTNESS",
+                                    accentColor: Color(red: 0.95, green: 0.58, blue: 0.15),
+                                    value: Binding(
+                                        get: { Double(brightnessVal) },
+                                        set: { brightnessVal = BrightnessController.shared.setBrightness(Float($0)) }
+                                    ),
+                                    readout: "\(Int(round(brightnessVal * 100)))%"
+                                ) {
+                                    edgeBadge(for: .brightness, accentColor: Color(red: 0.95, green: 0.58, blue: 0.15))
                                 }
                             }
 
-                            // Volume Slider Row
                             if hasVolumeEdge {
-                                VStack(spacing: 6) {
-                                    HStack {
-                                        HStack(spacing: 6) {
-                                            Image(systemName: isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
-                                                .font(.system(size: 12, weight: .bold))
-                                                .foregroundColor(Color(red: 0.2, green: 0.55, blue: 0.95))
-                                            Text(isMuted ? "MUTED" : "VOLUME")
-                                                .font(.system(size: 11, weight: .bold))
-                                                .foregroundColor(.secondary)
-                                            edgeBadge(for: .volume, accentColor: Color(red: 0.2, green: 0.55, blue: 0.95))
+                                ControlSliderRow(
+                                    icon: isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill",
+                                    title: isMuted ? "MUTED" : "VOLUME",
+                                    accentColor: Color(red: 0.2, green: 0.55, blue: 0.95),
+                                    value: Binding(
+                                        get: { Double(volumeVal) },
+                                        set: {
+                                            volumeVal = VolumeController.shared.setVolume(Float($0))
+                                            isMuted = VolumeController.shared.isMuted()
                                         }
-                                        Spacer()
-                                        Text("\(Int(round(volumeVal * 100)))%")
-                                            .font(.system(size: 12, weight: .bold, design: .monospaced))
-                                            .foregroundColor(.primary)
-                                    }
-
-                                    HorizontalControlSlider(
-                                        value: Binding(
-                                            get: { Double(volumeVal) },
-                                            set: { newValue in
-                                                let fVal = Float(newValue)
-                                                volumeVal = VolumeController.shared.setVolume(fVal)
-                                                isMuted = VolumeController.shared.isMuted()
-                                            }
-                                        ),
-                                        accentColor: Color(red: 0.2, green: 0.55, blue: 0.95)
-                                    )
+                                    ),
+                                    readout: "\(Int(round(volumeVal * 100)))%"
+                                ) {
+                                    edgeBadge(for: .volume, accentColor: Color(red: 0.2, green: 0.55, blue: 0.95))
                                 }
                             }
 
-                            // Keyboard Backlight Slider Row
                             if hasKeyboardEdge {
-                                VStack(spacing: 6) {
-                                    HStack {
-                                        HStack(spacing: 6) {
-                                            Image(systemName: "keyboard.fill")
-                                                .font(.system(size: 12, weight: .bold))
-                                                .foregroundColor(Color(red: 0.15, green: 0.75, blue: 0.85))
-                                            Text("KEYBOARD")
-                                                .font(.system(size: 11, weight: .bold))
-                                                .foregroundColor(.secondary)
-                                            edgeBadge(for: .keyboardBacklight, accentColor: Color(red: 0.15, green: 0.75, blue: 0.85))
-                                        }
-                                        Spacer()
-                                        Text("\(Int(round(keyboardVal * 100)))%")
-                                            .font(.system(size: 12, weight: .bold, design: .monospaced))
-                                            .foregroundColor(.primary)
-                                    }
-
-                                    HorizontalControlSlider(
-                                        value: Binding(
-                                            get: { Double(keyboardVal) },
-                                            set: { newValue in
-                                                let fVal = Float(newValue)
-                                                keyboardVal = KeyboardBrightnessController.shared.setBrightness(fVal)
-                                            }
-                                        ),
-                                        accentColor: Color(red: 0.15, green: 0.75, blue: 0.85)
-                                    )
+                                ControlSliderRow(
+                                    icon: "keyboard.fill",
+                                    title: "KEYBOARD",
+                                    accentColor: Color(red: 0.15, green: 0.75, blue: 0.85),
+                                    value: Binding(
+                                        get: { Double(keyboardVal) },
+                                        set: { keyboardVal = KeyboardBrightnessController.shared.setBrightness(Float($0)) }
+                                    ),
+                                    readout: "\(Int(round(keyboardVal * 100)))%"
+                                ) {
+                                    edgeBadge(for: .keyboardBacklight, accentColor: Color(red: 0.15, green: 0.75, blue: 0.85))
                                 }
                             }
 
-                            // Night Shift Warmth Slider Row
                             if hasNightShiftEdge {
-                                VStack(spacing: 6) {
-                                    HStack {
-                                        HStack(spacing: 6) {
-                                            Image(systemName: "sun.horizon.fill")
-                                                .font(.system(size: 12, weight: .bold))
-                                                .foregroundColor(Color(red: 1.0, green: 0.58, blue: 0.16))
-                                            Text("WARMTH")
-                                                .font(.system(size: 11, weight: .bold))
-                                                .foregroundColor(.secondary)
-                                            edgeBadge(for: .nightShift, accentColor: Color(red: 1.0, green: 0.58, blue: 0.16))
-                                        }
-                                        Spacer()
-                                        Text("\(Int(round(nightShiftVal * 100)))%")
-                                            .font(.system(size: 12, weight: .bold, design: .monospaced))
-                                            .foregroundColor(.primary)
-                                    }
-
-                                    HorizontalControlSlider(
-                                        value: Binding(
-                                            get: { Double(nightShiftVal) },
-                                            set: { newValue in
-                                                let fVal = Float(newValue)
-                                                nightShiftVal = NightShiftController.shared.setWarmth(fVal)
-                                            }
-                                        ),
-                                        accentColor: Color(red: 1.0, green: 0.58, blue: 0.16)
-                                    )
+                                ControlSliderRow(
+                                    icon: "sun.horizon.fill",
+                                    title: "WARMTH",
+                                    accentColor: Color(red: 1.0, green: 0.58, blue: 0.16),
+                                    value: Binding(
+                                        get: { Double(nightShiftVal) },
+                                        set: { nightShiftVal = NightShiftController.shared.setWarmth(Float($0)) }
+                                    ),
+                                    readout: "\(Int(round(nightShiftVal * 100)))%"
+                                ) {
+                                    edgeBadge(for: .nightShift, accentColor: Color(red: 1.0, green: 0.58, blue: 0.16))
                                 }
                             }
                         }
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 12)
-                        .background(
-                            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                .fill(Color.primary.opacity(0.04))
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                        .stroke(Color.primary.opacity(0.08), lineWidth: 1)
-                                )
-                        )
+                        .glideCard()
                     }
 
                     // Calibration Card (Sensitivity & Edge Width)
                     VStack(spacing: 12) {
-                        // Sensitivity Slider Row
-                        VStack(spacing: 6) {
-                            HStack {
-                                HStack(spacing: 6) {
-                                    Image(systemName: "gauge.with.needle")
-                                        .font(.system(size: 12, weight: .bold))
-                                        .foregroundColor(Color(red: 0.62, green: 0.38, blue: 0.95))
-                                    Text("SENSITIVITY")
-                                        .font(.system(size: 11, weight: .bold))
-                                        .foregroundColor(.secondary)
+                        ControlSliderRow(
+                            icon: "gauge.with.needle",
+                            title: "SENSITIVITY",
+                            accentColor: Color(red: 0.62, green: 0.38, blue: 0.95),
+                            value: Binding(
+                                get: { config.brightnessSensitivity },
+                                set: {
+                                    let stepped = round($0 * 10) / 10
+                                    config.brightnessSensitivity = stepped
+                                    config.volumeSensitivity = stepped
+                                    config.keyboardSensitivity = stepped
+                                    config.nightShiftSensitivity = stepped
                                 }
-                                Spacer()
-                                Text(String(format: "%.1f×", config.brightnessSensitivity))
-                                    .font(.system(size: 12, weight: .bold, design: .monospaced))
-                                    .foregroundColor(.primary)
-                            }
+                            ),
+                            range: 0.4...2.6,
+                            readout: String(format: "%.1f×", config.brightnessSensitivity)
+                        )
 
-                            HorizontalControlSlider(
-                                value: Binding(
-                                    get: { config.brightnessSensitivity },
-                                    set: {
-                                        let stepped = (round($0 * 10) / 10)
-                                        config.brightnessSensitivity = stepped
-                                        config.volumeSensitivity = stepped
-                                        config.keyboardSensitivity = stepped
-                                        config.nightShiftSensitivity = stepped
-                                    }
-                                ),
-                                range: 0.4...2.6,
-                                accentColor: Color(red: 0.62, green: 0.38, blue: 0.95)
-                            )
-                        }
-
-                        // Edge Width Slider Row
-                        VStack(spacing: 6) {
-                            HStack {
-                                HStack(spacing: 6) {
-                                    Image(systemName: "arrow.left.and.right")
-                                        .font(.system(size: 12, weight: .bold))
-                                        .foregroundColor(Color(red: 0.18, green: 0.76, blue: 0.60))
-                                    Text("EDGE WIDTH")
-                                        .font(.system(size: 11, weight: .bold))
-                                        .foregroundColor(.secondary)
-                                }
-                                Spacer()
-                                Text("\(Int(round(config.edgeZoneWidth * 100)))%")
-                                    .font(.system(size: 12, weight: .bold, design: .monospaced))
-                                    .foregroundColor(.primary)
-                            }
-
-                            HorizontalControlSlider(
-                                value: Binding(
-                                    get: { config.edgeZoneWidth },
-                                    set: {
-                                        config.edgeZoneWidth = (round($0 * 100) / 100)
-                                    }
-                                ),
-                                range: 0.04...0.15,
-                                accentColor: Color(red: 0.18, green: 0.76, blue: 0.60)
-                            )
-                        }
+                        ControlSliderRow(
+                            icon: "arrow.left.and.right",
+                            title: "EDGE WIDTH",
+                            accentColor: Color(red: 0.18, green: 0.76, blue: 0.60),
+                            value: Binding(
+                                get: { config.edgeZoneWidth },
+                                set: { config.edgeZoneWidth = round($0 * 100) / 100 }
+                            ),
+                            range: 0.04...0.15,
+                            readout: "\(Int(round(config.edgeZoneWidth * 100)))%"
+                        )
                     }
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 12)
-                    .background(
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .fill(Color.primary.opacity(0.04))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                    .stroke(Color.primary.opacity(0.08), lineWidth: 1)
-                            )
-                    )
+                    .glideCard()
 
                     // General Card
                     VStack(spacing: 12) {
@@ -503,16 +387,7 @@ public struct MenuBarPopupView: View {
                                 .toggleStyle(SwitchToggleStyle(tint: Color.glideAccent))
                         }
                     }
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 12)
-                    .background(
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .fill(Color.primary.opacity(0.04))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                    .stroke(Color.primary.opacity(0.08), lineWidth: 1)
-                            )
-                    )
+                    .glideCard()
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 6)
@@ -620,4 +495,87 @@ struct HorizontalControlSlider: View {
         .frame(height: 16)
     }
 }
+
+/// Reusable labeled control slider row with category icon, title, optional edge badge, and value readout.
+struct ControlSliderRow<Badge: View>: View {
+    let icon: String
+    let title: String
+    let accentColor: Color
+    @Binding var value: Double
+    var range: ClosedRange<Double> = 0.0...1.0
+    let readout: String
+    @ViewBuilder var badge: () -> Badge
+
+    init(
+        icon: String,
+        title: String,
+        accentColor: Color,
+        value: Binding<Double>,
+        range: ClosedRange<Double> = 0.0...1.0,
+        readout: String,
+        @ViewBuilder badge: @escaping () -> Badge = { EmptyView() }
+    ) {
+        self.icon = icon
+        self.title = title
+        self.accentColor = accentColor
+        self._value = value
+        self.range = range
+        self.readout = readout
+        self.badge = badge
+    }
+
+    var body: some View {
+        VStack(spacing: 6) {
+            HStack {
+                HStack(spacing: 6) {
+                    Image(systemName: icon)
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundColor(accentColor)
+                    Text(title)
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundColor(.secondary)
+                    badge()
+                }
+                Spacer()
+                Text(readout)
+                    .font(.system(size: 12, weight: .bold, design: .monospaced))
+                    .foregroundColor(.primary)
+            }
+
+            HorizontalControlSlider(
+                value: $value,
+                range: range,
+                accentColor: accentColor
+            )
+        }
+    }
+}
+
+/// Consistent card container styling across Glide's popover cards.
+struct GlideCardModifier: ViewModifier {
+    var cornerRadius: CGFloat = 16
+    var paddingHorizontal: CGFloat = 14
+    var paddingVertical: CGFloat = 12
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.horizontal, paddingHorizontal)
+            .padding(.vertical, paddingVertical)
+            .background(
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .fill(Color.primary.opacity(0.04))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                            .stroke(Color.primary.opacity(0.08), lineWidth: 1)
+                    )
+            )
+    }
+}
+
+extension View {
+    func glideCard(cornerRadius: CGFloat = 16, horizontalPadding: CGFloat = 14, verticalPadding: CGFloat = 12) -> some View {
+        modifier(GlideCardModifier(cornerRadius: cornerRadius, paddingHorizontal: horizontalPadding, paddingVertical: verticalPadding))
+    }
+}
+
 

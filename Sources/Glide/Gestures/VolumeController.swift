@@ -10,25 +10,9 @@ public final class VolumeController {
 
     private init() {}
 
-    /// Retrieves default audio output device ID.
+    /// Retrieves default audio output device ID via shared AudioDeviceController.
     private func defaultOutputDeviceID() -> AudioDeviceID? {
-        var address = AudioObjectPropertyAddress(
-            mSelector: kAudioHardwarePropertyDefaultOutputDevice,
-            mScope: kAudioObjectPropertyScopeGlobal,
-            mElement: kAudioObjectPropertyElementMain
-        )
-        var deviceID = kAudioObjectUnknown
-        var size = UInt32(MemoryLayout<AudioDeviceID>.size)
-        let status = AudioObjectGetPropertyData(
-            AudioObjectID(kAudioObjectSystemObject),
-            &address,
-            0,
-            nil,
-            &size,
-            &deviceID
-        )
-        guard status == noErr, deviceID != kAudioObjectUnknown else { return nil }
-        return deviceID
+        AudioDeviceController.shared.defaultOutputDeviceID()
     }
 
     /// Reads current system output volume (0.0 ... 1.0).
