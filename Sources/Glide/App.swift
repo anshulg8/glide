@@ -382,7 +382,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         closePopover()
         if aboutWindow == nil {
             let win = NSWindow(
-                contentRect: NSRect(x: 0, y: 0, width: 340, height: 310),
+                contentRect: NSRect(x: 0, y: 0, width: 380, height: 460),
                 styleMask: [.titled, .closable],
                 backing: .buffered,
                 defer: false
