@@ -12,14 +12,6 @@ public struct AboutView: View {
         self.onClose = onClose
     }
 
-    private var colorScheme: ColorScheme? {
-        switch config.appearanceMode {
-        case "light": return .light
-        case "dark": return .dark
-        default: return nil
-        }
-    }
-
     public var body: some View {
         VStack(spacing: 14) {
             // App Icon
@@ -104,10 +96,10 @@ public struct AboutView: View {
             .padding(.vertical, 12)
             .background(
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(Color.primary.opacity(0.04))
+                    .fill(Color.glideCardFill)
                     .overlay(
                         RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .stroke(Color.primary.opacity(0.08), lineWidth: 1)
+                            .stroke(Color.glideCardBorder, lineWidth: 1)
                     )
             )
 
@@ -142,10 +134,11 @@ public struct AboutView: View {
             .padding(.bottom, 4)
         }
         .tint(Color.glideAccent)
-        .preferredColorScheme(colorScheme)
+        .preferredColorScheme(config.colorScheme)
         .padding(.horizontal, 20)
         .padding(.vertical, 16)
         .frame(width: 380)
+        .background(Color.glideBackground.ignoresSafeArea())
         .alert("Quit Glide?", isPresented: $showQuitConfirmation) {
             Button("Quit Glide", role: .destructive) {
                 NSApp.terminate(nil)

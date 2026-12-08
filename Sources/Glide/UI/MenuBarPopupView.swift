@@ -83,7 +83,7 @@ public struct MenuBarPopupView: View {
                 mainContent
             }
         }
-        .preferredColorScheme(colorScheme)
+        .preferredColorScheme(config.colorScheme)
         .onReceive(timer) { _ in
             brightnessVal = BrightnessController.shared.currentBrightness()
             volumeVal = VolumeController.shared.currentVolume()
@@ -113,14 +113,7 @@ public struct MenuBarPopupView: View {
             }
         }
         .frame(width: 320, height: 580)
-    }
-
-    private var colorScheme: ColorScheme? {
-        switch config.appearanceMode {
-        case "light": return .light
-        case "dark": return .dark
-        default: return nil
-        }
+        .background(Color.glideBackground.ignoresSafeArea())
     }
 
     private var hasBrightnessEdge: Bool {
@@ -327,15 +320,7 @@ public struct MenuBarPopupView: View {
                                     .foregroundColor(.secondary)
                             }
                             Spacer()
-                            Picker("", selection: Binding(
-                                get: { config.appearanceMode == "dark" ? "dark" : "light" },
-                                set: { config.appearanceMode = $0 }
-                            )) {
-                                Text("Light").tag("light")
-                                Text("Dark").tag("dark")
-                            }
-                            .pickerStyle(.segmented)
-                            .frame(width: 110)
+                            AppearanceSwitcher(mode: $config.appearanceMode)
                         }
 
                         // Global Shortcut Row
@@ -563,10 +548,10 @@ struct GlideCardModifier: ViewModifier {
             .padding(.vertical, paddingVertical)
             .background(
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .fill(Color.primary.opacity(0.04))
+                    .fill(Color.glideCardFill)
                     .overlay(
                         RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                            .stroke(Color.primary.opacity(0.08), lineWidth: 1)
+                            .stroke(Color.glideCardBorder, lineWidth: 1)
                     )
             )
     }
@@ -577,5 +562,58 @@ extension View {
         modifier(GlideCardModifier(cornerRadius: cornerRadius, paddingHorizontal: horizontalPadding, paddingVertical: verticalPadding))
     }
 }
+
+/// Compact 3-way pill switcher for System (Auto), Light, and Dark appearance modes.
+struct AppearanceSwitcher: View {
+    @Binding var mode: String
+
+    private let options: [(id: String, label: String, help: String)] = [
+        ("system", "Auto", "Follow macOS System Appearance"),
+        ("light", "Light", "Always Light Mode"),
+        ("dark", "Dark", "Always Dark Mode")
+    ]
+
+    private var normalizedMode: String {
+        (mode == "light" || mode == "dark") ? mode : "system"
+    }
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(options, id: \.id) { opt in
+                let isSelected = normalizedMode == opt.id
+                Button {
+                    withAnimation(.easeInOut(duration: 0.15)) {
+                        mode = opt.id
+                    }
+                } label: {
+                    Text(opt.label)
+                        .font(.system(size: 10.5, weight: isSelected ? .semibold : .medium))
+                        .lineLimit(1)
+                        .fixedSize()
+                        .foregroundColor(isSelected ? .white : .secondary)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3.5)
+                        .background(
+                            RoundedRectangle(cornerRadius: 5.5, style: .continuous)
+                                .fill(isSelected ? Color.glideAccent : Color.clear)
+                        )
+                }
+                .buttonStyle(.plain)
+                .focusable(false)
+                .help(opt.help)
+            }
+        }
+        .padding(2)
+        .background(
+            RoundedRectangle(cornerRadius: 7.5, style: .continuous)
+                .fill(Color.primary.opacity(0.06))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 7.5, style: .continuous)
+                        .stroke(Color.primary.opacity(0.08), lineWidth: 1)
+                )
+        )
+    }
+}
+
 
 

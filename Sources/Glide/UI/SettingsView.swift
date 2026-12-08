@@ -214,6 +214,7 @@ public struct PreferencesView: View {
             .padding(.vertical, 12)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.glideBackground.ignoresSafeArea())
         .alert("Quit Glide?", isPresented: $showQuitConfirmation) {
             Button("Quit Glide", role: .destructive) {
                 onQuit()

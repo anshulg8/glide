@@ -205,6 +205,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         default: nil
         }
 
+        NSApp.appearance = appKitAppearance
         popover?.appearance = appKitAppearance
         aboutWindow?.appearance = appKitAppearance
         settingsWindow?.appearance = appKitAppearance
