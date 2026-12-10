@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Glide — Trackpad Edge Gestures &amp; Multi-Touch Controls for macOS</title>
+  <meta name="description" content="Free, open-source macOS menu bar app that turns all four edges and corners of your MacBook trackpad into tactile controls for Brightness, Volume, Keyboard Backlight, Night Shift, Mic Mute, Media, and Audio Output — with zero permissions required." />
+  <meta name="keywords" content="Glide, macOS trackpad edge gestures, MacBook trackpad volume slider, MacBook trackpad brightness slider, EdgeBar alternative, Slidr alternative, BetterTouchTool free alternative, Force Touch haptics, macOS menu bar utility, zero permissions trackpad app" />
+  <meta name="author" content="Anshul Garg" />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <link rel="canonical" href="https://glide.anshulgarg.in/" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+
+  <!-- Open Graph / Social Previews -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Glide for macOS" />
+  <meta property="og:title" content="Glide — Trackpad Edge Gestures &amp; Multi-Touch Controls for macOS" />
+  <meta property="og:description" content="Control Brightness, Volume, Keyboard Backlight, and Night Shift from any trackpad edge. 4 corner double-taps, 3-finger tap, Force Touch detents, and zero macOS permissions. Free &amp; open source." />
+  <meta property="og:url" content="https://glide.anshulgarg.in/" />
+
+  <!-- Twitter / X Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Glide — Trackpad Edge Gestures for macOS" />
+  <meta name="twitter:description" content="Free, open-source EdgeBar &amp; Slidr alternative for macOS. 4 edge sliders, 4 corner double-taps, 3-finger tap, Force Touch detents, and zero permissions required." />
+
+  <!-- Structured Data (SEO + AI Answer Engines) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Glide",
+    "operatingSystem": "macOS 14.0+",
+    "applicationCategory": "UtilitiesApplication",
+    "description": "Free, open-source native macOS menu bar app that turns all four edges and corners of a MacBook or Magic Trackpad into tactile sliders and quick-action triggers with zero system permissions required.",
+    "url": "https://glide.anshulgarg.in/",
+    "downloadUrl": "https://github.com/anshulg8/glide/releases/latest/download/Glide.zip",
+    "license": "https://github.com/anshulg8/glide/blob/master/LICENSE",
+    "author": {
+      "@type": "Person",
+      "name": "Anshul Garg",
+      "url": "https://anshulgarg.in/"
+    },
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    },
+    "featureList": [
+      "4 customizable trackpad edge sliders (Display Brightness, System Volume, Keyboard Backlight, Night Shift Warmth)",
+      "4 independent corner double-tap actions and 3-finger tap anywhere",
+      "Audio output device switcher with bezel HUD and microphone mute with gain memory",
+      "Force Touch haptics with step ticks, 50% midpoint detent click, and 0%/100% boundary bumps",
+      "Cursor freeze, fine control (Shift+Option), palm rejection zones, and customizable global hotkey",
+      "Zero macOS permissions required (no Accessibility or Input Monitoring)"
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Why doesn't Glide ask for Accessibility or Input Monitoring permissions?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Glide interfaces directly with Apple's native multitouch trackpad driver layer in user space for touch coordinates, and uses CoreAudio, DisplayServices, and CoreBrightness APIs to adjust hardware levels — so it never needs to intercept your keyboard or screen."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How does Glide prevent accidental triggers while typing?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "You can restrict vertical edges (Left & Right) to the Bottom Half or Bottom Quarter of the trackpad, enable Require Fn or Option so slides only activate while holding a modifier, and adjust edge width (4%–15%)."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does Glide work on both Apple Silicon and Intel Macs?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes! Glide ships as a native Universal Binary for macOS 14+ and works on MacBook Air, MacBook Pro, and external Apple Magic Trackpads with Force Touch."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Is Glide really free and open source?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes — Glide is 100% free, open source under the MIT License, with zero ads, zero telemetry, and automatic update checks via GitHub Releases."
+        }
+      }
+    ]
+  }
+  </script>
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="ambient-glow" aria-hidden="true"></div>
+
+  <!-- Navbar -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="#" class="brand">
+        <svg width="26" height="26" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+          <rect x="1" y="1" width="26" height="26" rx="7" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-opacity="0.18" stroke-width="1.2"/>
+          <rect x="4" y="6" width="3.5" height="16" rx="1.75" fill="#f29426"/>
+          <rect x="20.5" y="6" width="3.5" height="16" rx="1.75" fill="#338cf2"/>
+          <path d="M9.5 12.5C11.2 10.5 12.6 15.8 14 15.5C15.4 15.2 16.8 10.5 18.5 12.5" stroke="#8f7aeb" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <span>Glide</span>
+      </a>
+
+      <nav class="nav-links">
+        <a href="#features">Features</a>
+        <a href="#compare">Compare</a>
+        <a href="#setup">Setup</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button id="theme-toggle" class="theme-toggle" aria-label="Toggle light or dark theme" title="Toggle theme">
+          <svg id="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+          <svg id="icon-moon" style="display:none" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+
+        <a href="https://github.com/anshulg8/glide" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">GitHub</a>
+        <a href="https://github.com/anshulg8/glide/releases/latest/download/Glide.zip" class="btn btn-primary btn-sm">Download Free</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="container">
+      <div class="hero-header">
+        <div class="pill-badge">
+          <span class="pill-dot"></span>
+          <span>Free &amp; Open Source (MIT) • Zero macOS Permissions</span>
+        </div>
+        <h1>Control your Mac from the <span class="gradient-text">edges of your trackpad</span>.</h1>
+        <p class="hero-subtitle">
+          Slide any edge to adjust Brightness, Volume, Keyboard Backlight, and Night Shift Warmth. Double-tap corners or tap with three fingers for Mic Mute, Audio Switching, Media, and Lock Screen — with tactile Force Touch detents.
+        </p>
+        <div class="hero-cta">
+          <a href="https://github.com/anshulg8/glide/releases/latest/download/Glide.zip" class="btn btn-primary btn-lg">
+            <span>Download Glide.zip</span>
+          </a>
+          <a href="https://github.com/anshulg8/glide" target="_blank" rel="noopener" class="btn btn-secondary btn-lg">
+            <span>View Source on GitHub</span>
+          </a>
+        </div>
+        <div class="hero-meta">macOS 14+ (Apple Silicon &amp; Intel) • No Accessibility or Input Monitoring prompts • Universal Binary</div>
+      </div>
+
+      <!-- Interactive Demo Stage -->
+      <div class="demo-stage">
+        <div class="trackpad-lab">
+          <div class="lab-top-bar">
+            <div class="lab-hint">✨ <strong>Try it live:</strong> Drag edges or tap corners</div>
+            <div id="haptic-pill" class="haptic-pill">⚡ 50% Detent Click</div>
+          </div>
+
+          <div id="trackpad-surface" class="trackpad-surface" data-zone="full" aria-label="Interactive Trackpad Edge Demo">
+            <div id="touch-dot" class="touch-dot"></div>
+            <div class="edge-zone edge-left" data-control="brightness" data-axis="y" title="Drag up/down for Brightness">
+              <div class="edge-bar"></div>
+            </div>
+            <span class="edge-tag tag-left">Brightness</span>
+
+            <div class="edge-zone edge-right" data-control="volume" data-axis="y" title="Drag up/down for Volume">
+              <div class="edge-bar"></div>
+            </div>
+            <span class="edge-tag tag-right">Volume</span>
+
+            <div class="edge-zone edge-top" data-control="keyboard" data-axis="x" title="Drag left/right for Keyboard Backlight">
+              <div class="edge-bar"></div>
+            </div>
+            <span class="edge-tag tag-top">Keyboard</span>
+
+            <div class="edge-zone edge-bottom" data-control="warmth" data-axis="x" title="Drag left/right for Night Shift Warmth">
+              <div class="edge-bar"></div>
+            </div>
+            <span class="edge-tag tag-bottom">Warmth</span>
+
+            <button id="corner-tl" class="corner-btn corner-tl" title="Top-Left Double-Tap: Mute Mic">🎙️</button>
+            <button id="corner-tr" class="corner-btn corner-tr" title="Top-Right Double-Tap: Mute Volume">🔇</button>
+            <button id="corner-bl" class="corner-btn corner-bl" title="Bottom-Left Double-Tap: Play / Pause">⏯️</button>
+            <button id="corner-br" class="corner-btn corner-br" title="Bottom-Right Double-Tap: Switch Audio Output">🎧</button>
+
+            <button id="center-tap" class="center-tap-btn" title="Three-Finger Tap Anywhere">3-Finger Tap: Lock Screen</button>
+          </div>
+
+          <div class="lab-top-bar" style="justify-content:center;gap:10px;">
+            <span style="font-size:11.5px;color:var(--text-secondary);font-weight:600;">Active Edge Zone:</span>
+            <div class="zone-switcher" role="group" aria-label="Trackpad active edge height mode">
+              <button type="button" class="active" data-set-zone="full">Entire Edge</button>
+              <button type="button" data-set-zone="half">Bottom Half</button>
+              <button type="button" data-set-zone="quarter">Bottom Quarter</button>
+            </div>
+          </div>
+
+          <!-- Floating Bezel HUD Preview -->
+          <div class="hud-preview" aria-live="polite">
+            <div id="hud-icon" class="hud-icon">☀️</div>
+            <div class="hud-info">
+              <div class="hud-top">
+                <span id="hud-title" class="hud-title">Brightness</span>
+                <span id="hud-val" class="hud-val">72%</span>
+              </div>
+              <div class="hud-bar-track">
+                <div id="hud-fill" class="hud-bar-fill" style="width: 72%; background: #f29426;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Menu Bar Popover Preview with macOS Menu Bar Chrome -->
+        <div>
+          <div class="macos-menubar" aria-hidden="true">
+            <span class="menubar-glide-pill">
+              <svg width="13" height="13" viewBox="0 0 28 28" fill="none">
+                <rect x="2" y="2" width="24" height="24" rx="6" stroke="currentColor" stroke-width="2.2"/>
+                <rect x="5.5" y="7" width="3" height="14" rx="1.5" fill="#f29426"/>
+                <rect x="19.5" y="7" width="3" height="14" rx="1.5" fill="#338cf2"/>
+              </svg>
+            </span>
+            <span>Wi-Fi</span>
+            <span>100% 🔋</span>
+            <span>Thu 1:40 PM</span>
+          </div>
+          <div class="popover-mockup">
+          <div class="popover-head">
+            <div class="popover-title">
+              <svg width="20" height="20" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+                <rect x="1" y="1" width="26" height="26" rx="7" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-opacity="0.18" stroke-width="1.2"/>
+                <rect x="4" y="6" width="3.5" height="16" rx="1.75" fill="#f29426"/>
+                <rect x="20.5" y="6" width="3.5" height="16" rx="1.75" fill="#338cf2"/>
+                <path d="M9.5 12.5C11.2 10.5 12.6 15.8 14 15.5C15.4 15.2 16.8 10.5 18.5 12.5" stroke="#8f7aeb" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+              <span>Glide</span>
+            </div>
+            <span class="popover-shortcut">⌃⌥G</span>
+          </div>
+
+          <div class="mockup-card">
+            <div class="slider-row">
+              <div class="slider-meta">
+                <div class="slider-label-group">
+                  <span style="color:#f29426">☀️</span>
+                  <span>BRIGHTNESS</span>
+                  <span class="edge-chip">← Left Edge</span>
+                </div>
+                <span id="readout-brightness" class="slider-readout">72%</span>
+              </div>
+              <div class="slider-track">
+                <div id="slider-brightness" class="slider-fill" style="width:72%; background:#f29426;">
+                  <div class="slider-knob"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-meta">
+                <div class="slider-label-group">
+                  <span style="color:#338cf2">🔊</span>
+                  <span>VOLUME</span>
+                  <span class="edge-chip">→ Right Edge</span>
+                </div>
+                <span id="readout-volume" class="slider-readout">64%</span>
+              </div>
+              <div class="slider-track">
+                <div id="slider-volume" class="slider-fill" style="width:64%; background:#338cf2;">
+                  <div class="slider-knob"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-meta">
+                <div class="slider-label-group">
+                  <span style="color:#26bfd9">⌨️</span>
+                  <span>KEYBOARD</span>
+                  <span class="edge-chip">↑ Top Edge</span>
+                </div>
+                <span id="readout-keyboard" class="slider-readout">48%</span>
+              </div>
+              <div class="slider-track">
+                <div id="slider-keyboard" class="slider-fill" style="width:48%; background:#26bfd9;">
+                  <div class="slider-knob"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-meta">
+                <div class="slider-label-group">
+                  <span style="color:#ff9429">🌅</span>
+                  <span>WARMTH</span>
+                  <span class="edge-chip">↓ Bottom Edge</span>
+                </div>
+                <span id="readout-warmth" class="slider-readout">35%</span>
+              </div>
+              <div class="slider-track">
+                <div id="slider-warmth" class="slider-fill" style="width:35%; background:#ff9429;">
+                  <div class="slider-knob"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mockup-card">
+            <div class="mockup-appearance-row">
+              <span>APPEARANCE</span>
+              <div class="mini-switcher" role="group" aria-label="Appearance mode">
+                <button type="button" data-set-theme="system">Auto</button>
+                <button type="button" data-set-theme="light">Light</button>
+                <button type="button" data-set-theme="dark">Dark</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        </div>
+      </div>
+
+      <!-- Native Frameworks & Footprint Strip -->
+      <div class="tech-strip">
+        <span class="tech-pill">Under 1 MB on Disk</span>
+        <span class="tech-pill">0.0% Idle CPU</span>
+        <span class="tech-pill">~15 MB RAM</span>
+        <span class="tech-pill">Zero Dependencies</span>
+        <span class="tech-pill">Native Swift &amp; SwiftUI</span>
+        <span class="tech-pill">Zero Telemetry</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features Bento Grid -->
+  <section id="features" class="reveal">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-eyebrow">Everything You Need</div>
+        <h2>More control on every edge and corner.</h2>
+        <p class="section-sub">Engineered natively in Swift using CoreAudio, DisplayServices, CoreBrightness, and Force Touch haptics.</p>
+      </div>
+
+      <div class="bento-grid">
+        <div class="bento-card">
+          <div class="bento-icon">🎚️</div>
+          <h3>4 Customizable Edge Sliders</h3>
+          <p>Assign <strong>Brightness</strong>, <strong>Volume</strong>, <strong>Keyboard Backlight</strong>, or <strong>Night Shift Warmth</strong> to Left, Right, Top, or Bottom edges — or disable any edge you don't need.</p>
+        </div>
+
+        <div class="bento-card">
+          <div class="bento-icon">👆</div>
+          <h3>4 Corners + 3-Finger Tap</h3>
+          <p>Map any corner double-tap or 3-finger tap to <strong>Mute Mic</strong> (with gain memory), <strong>Mute Volume</strong>, <strong>Play/Pause</strong>, <strong>Next/Prev Track</strong>, <strong>Switch Audio Output</strong>, <strong>Night Shift</strong>, <strong>Hide App</strong>, or <strong>Lock Screen</strong>.</p>
+        </div>
+
+        <div class="bento-card">
+          <div class="bento-icon">📳</div>
+          <h3>Tactile Force Touch Detents</h3>
+          <p>Feel crisp mechanical step clicks as you slide, a distinct <strong>50% midpoint detent click</strong>, and firm <strong>0% &amp; 100% boundary bumps</strong>.</p>
+        </div>
+
+        <div class="bento-card">
+          <div class="bento-icon">🔒</div>
+          <h3>Zero macOS Permissions</h3>
+          <p>Works directly with Apple's native multitouch layer. No Accessibility prompts, no Input Monitoring, no Screen Recording, and 100% offline privacy.</p>
+        </div>
+
+        <div class="bento-card">
+          <div class="bento-icon">🎯</div>
+          <h3>Cursor Freeze &amp; Fine Control</h3>
+          <p>Locks your pointer in place while sliding so you never lose focus. Hold <strong>⇧⌥</strong> for quarter-step micro precision, or restrict vertical edges to bottom half/quarter.</p>
+        </div>
+
+        <div class="bento-card">
+          <div class="bento-icon">🎨</div>
+          <h3>Adaptive Menu Bar &amp; Hotkey</h3>
+          <p>Dynamic sliders auto-adapt to your active edges with directional badges. Toggle Glide anywhere with <strong>⌃⌥G</strong> and choose <strong>Auto</strong>, <strong>Light</strong>, or <strong>Dark</strong> appearance.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Multi-Competitor Comparison Section -->
+  <section id="compare" class="reveal">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-eyebrow">Side-by-Side Comparison</div>
+        <h2>Why choose Glide over alternatives.</h2>
+        <p class="section-sub">Compare Glide against dedicated edge utilities and paid multi-touch macro tools.</p>
+      </div>
+
+      <div class="compare-wrapper">
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th>Feature</th>
+              <th class="glide-col">
+                Glide
+                <span class="col-sub">Free • Open Source</span>
+              </th>
+              <th>
+                EdgeBar
+                <span class="col-sub">$9 one-time</span>
+              </th>
+              <th>
+                Slidr
+                <span class="col-sub">$4.99 one-time</span>
+              </th>
+              <th>
+                BetterTouchTool
+                <span class="col-sub">$12–$24 paid</span>
+              </th>
+              <th>
+                Multitouch
+                <span class="col-sub">$15 paid</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Price &amp; License</td>
+              <td class="glide-col"><span class="check-yes">✓ Free (MIT)</span></td>
+              <td>$9 (Closed)</td>
+              <td>$4.99 (Closed)</td>
+              <td>$12–$24 (Closed)</td>
+              <td>$15 (Closed)</td>
+            </tr>
+            <tr>
+              <td>Permissions Required</td>
+              <td class="glide-col"><span class="check-yes">✓ Zero Permissions</span></td>
+              <td>Standard macOS</td>
+              <td>Standard macOS</td>
+              <td><span class="check-warn">Accessibility Required</span></td>
+              <td><span class="check-warn">Accessibility Required</span></td>
+            </tr>
+            <tr>
+              <td>4-Edge Continuous Sliders<br><span style="font-size:12px;color:var(--text-muted)">Brightness, Volume, Keyboard, Night Shift</span></td>
+              <td class="glide-col"><span class="check-yes">✓ Out of the box</span></td>
+              <td>Brightness &amp; Volume</td>
+              <td><span class="check-yes">✓ Brightness, Vol &amp; Keys</span></td>
+              <td>Manual DIY scripts</td>
+              <td><span class="check-no">✕ Not built-in</span></td>
+            </tr>
+            <tr>
+              <td>4 Corner Double-Taps + 3-Finger Tap</td>
+              <td class="glide-col"><span class="check-yes">✓ All 4 + 3-Finger</span></td>
+              <td>Top-Right &amp; Bottom</td>
+              <td>3-Finger middle click</td>
+              <td><span class="check-yes">✓ Manual setup</span></td>
+              <td>3-Finger tap only</td>
+            </tr>
+            <tr>
+              <td>50% Midpoint Detent &amp; Boundary Bumps</td>
+              <td class="glide-col"><span class="check-yes">✓ Included</span></td>
+              <td>Step ticks only</td>
+              <td>Basic haptics</td>
+              <td><span class="check-no">✕ Basic haptics</span></td>
+              <td><span class="check-no">✕ None</span></td>
+            </tr>
+            <tr>
+              <td>Audio Output Switcher (AirPods/Speakers)</td>
+              <td class="glide-col"><span class="check-yes">✓ Built-in w/ HUD</span></td>
+              <td><span class="check-no">✕ Not included</span></td>
+              <td><span class="check-no">✕ Not included</span></td>
+              <td>Requires AppleScript</td>
+              <td><span class="check-no">✕ Not included</span></td>
+            </tr>
+            <tr>
+              <td>Mic Mute with Gain Memory</td>
+              <td class="glide-col"><span class="check-yes">✓ Built-in</span></td>
+              <td><span class="check-no">✕ Not included</span></td>
+              <td><span class="check-no">✕ Not included</span></td>
+              <td>Requires scripting</td>
+              <td><span class="check-no">✕ Not included</span></td>
+            </tr>
+            <tr>
+              <td>Global Menu Hotkey (<code>⌃⌥G</code>)</td>
+              <td class="glide-col"><span class="check-yes">✓ Customizable</span></td>
+              <td><span class="check-no">✕ Not included</span></td>
+              <td><span class="check-no">✕ Not included</span></td>
+              <td><span class="check-no">✕ N/A</span></td>
+              <td><span class="check-no">✕ N/A</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Setup Steps -->
+  <section id="setup" class="reveal">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-eyebrow">30-Second Setup</div>
+        <h2>Ready the moment you launch.</h2>
+      </div>
+
+      <div class="steps-grid">
+        <div class="step-card">
+          <div class="step-num">1</div>
+          <h3>Download &amp; Open</h3>
+          <p>Grab <code>Glide.zip</code> from GitHub Releases and move <code>Glide.app</code> to your Applications folder (Glide even offers to move itself on first launch).</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num">2</div>
+          <h3>Slide Any Edge</h3>
+          <p>No Accessibility or Input Monitoring popups. Left edge controls Brightness, Right controls Volume, Top controls Keyboard, Bottom controls Night Shift.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num">3</div>
+          <h3>Make It Yours</h3>
+          <p>Press <strong>⌃⌥G</strong> or click the menu bar icon, open Preferences (<strong>⌘,</strong>), and customize edges, corner taps, sensitivity, haptics, and theme.</p>
+        </div>
+      </div>
+
+      <!-- First Launch Gatekeeper Instructions -->
+      <div class="gatekeeper-card">
+        <div class="gatekeeper-head">
+          <span class="gatekeeper-badge">First Launch</span>
+          <h3>macOS Gatekeeper Approval (One-Time Step)</h3>
+        </div>
+        <p class="gatekeeper-desc">
+          Because Glide is 100% free and open source — not notarized through a paid Apple Developer subscription ($99/year) — macOS shows a standard warning the very first time you open it. Approve it once using either method below:
+        </p>
+        <div class="gatekeeper-grid">
+          <div class="gk-option">
+            <h4>Option A: System Settings (macOS 15 Sequoia &amp; 14)</h4>
+            <p>Double-click <code>Glide.app</code> → click <strong>Done</strong> on the warning → open <strong>System Settings → Privacy &amp; Security</strong> → scroll to <strong>Security</strong> → click <strong>Open Anyway</strong>.</p>
+          </div>
+          <div class="gk-option">
+            <h4>Option B: Terminal One-Liner (Fastest)</h4>
+            <p>Clear the quarantine attribute in one second after moving Glide to Applications:</p>
+            <div class="code-copy-box">
+              <span>xattr -cr /Applications/Glide.app</span>
+              <button id="copy-xattr" class="copy-btn" type="button">Copy</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hardware & System Compatibility -->
+      <div class="compat-grid">
+        <div class="compat-card">
+          <div class="compat-label">MacBook Pro</div>
+          <div class="compat-val">2015 &amp; Later</div>
+          <p>Intel &amp; Apple Silicon M1, M2, M3, M4 models with Force Touch.</p>
+        </div>
+        <div class="compat-card">
+          <div class="compat-label">MacBook Air</div>
+          <div class="compat-val">2018 &amp; Later</div>
+          <p>Intel &amp; Apple Silicon M1, M2, M3, M4 models.</p>
+        </div>
+        <div class="compat-card">
+          <div class="compat-label">Desktop Macs</div>
+          <div class="compat-val">Magic Trackpad 2 &amp; 3</div>
+          <p>Mac mini, Mac Studio, iMac &amp; Mac Pro via Bluetooth or USB.</p>
+        </div>
+        <div class="compat-card">
+          <div class="compat-label">Operating System</div>
+          <div class="compat-val">macOS 14 Sonoma+</div>
+          <p>Full support for macOS 15 Sequoia &amp; external Studio / XDR Displays.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq" class="reveal">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-eyebrow">Questions</div>
+        <h2>Frequently Asked Questions</h2>
+      </div>
+
+      <div class="faq-list">
+        <details class="faq-item" open>
+          <summary>Why doesn't Glide ask for Accessibility or Input Monitoring permissions?</summary>
+          <p>Glide interfaces directly with Apple's native multitouch trackpad driver layer in user space for touch coordinates, and uses CoreAudio, DisplayServices, and CoreBrightness APIs to adjust hardware levels — so it never needs to intercept your keyboard or screen.</p>
+        </details>
+        <details class="faq-item">
+          <summary>How does Glide prevent accidental triggers while typing?</summary>
+          <p>You can restrict vertical edges (Left &amp; Right) to the <strong>Bottom Half</strong> or <strong>Bottom Quarter</strong> of the trackpad, enable <strong>Require Fn or ⌥</strong> so slides only activate while holding a modifier, and adjust edge width (4%–15%).</p>
+        </details>
+        <details class="faq-item">
+          <summary>Does it work on both Apple Silicon and Intel Macs?</summary>
+          <p>Yes! Glide ships as a native Universal Binary for macOS 14+ and works on MacBook Air, MacBook Pro, and external Apple Magic Trackpads with Force Touch.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Is Glide really free and open source?</summary>
+          <p>Yes — Glide is 100% free, open source under the MIT License, with zero ads, zero telemetry, and automatic update checks via GitHub Releases.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- Final CTA -->
+  <section class="reveal">
+    <div class="container">
+      <div class="cta-box">
+        <h2>Give your MacBook trackpad superpowers.</h2>
+        <p>Free, open source, and zero permissions required.</p>
+        <div class="hero-cta">
+          <a href="https://github.com/anshulg8/glide/releases/latest/download/Glide.zip" class="btn btn-primary btn-lg">Download Glide.zip</a>
+          <a href="https://github.com/anshulg8/glide" target="_blank" rel="noopener" class="btn btn-secondary btn-lg">Star on GitHub</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <div class="container footer-inner">
+      <div>© 2026 Glide • MIT License • Built by <a href="https://anshulgarg.in/" target="_blank" rel="noopener" style="color:var(--accent-strong)">Anshul Garg</a></div>
+      <div class="footer-links">
+        <a href="https://github.com/anshulg8/glide" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/anshulg8/glide/releases" target="_blank" rel="noopener">Releases</a>
+        <a href="https://www.producthunt.com/products/glide-trackpad-edge-gestures/" target="_blank" rel="noopener">Product Hunt</a>
+        <a href="https://github.com/anshulg8/glide/blob/master/LICENSE" target="_blank" rel="noopener">License</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>

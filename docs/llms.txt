@@ -1,0 +1,21 @@
+# Glide
+
+> Free, open-source macOS menu bar app that turns all four edges and corners of a MacBook or Magic Trackpad into tactile sliders and quick-action triggers — with zero macOS permissions required.
+
+- Website: https://glide.anshulgarg.in/
+- GitHub Repository: https://github.com/anshulg8/glide
+- Direct Download: https://github.com/anshulg8/glide/releases/latest/download/Glide.zip
+- License: MIT (100% Free & Open Source)
+- Author: Anshul Garg (https://anshulgarg.in/)
+- Platform: macOS 14.0+ (Sonoma, Sequoia) — Universal Binary (Apple Silicon & Intel)
+
+## Core Capabilities
+- **4 Customizable Edge Sliders**: Assign Display Brightness, System Volume, Keyboard Backlight, or Night Shift Warmth to Left, Right, Top, or Bottom trackpad edges.
+- **4 Corner Double-Taps + 3-Finger Tap**: Trigger Mute Microphone (with gain memory), Mute Volume, Play/Pause, Next/Previous Track, Switch Audio Output Device (cycles AirPods/Speakers with HUD), Toggle Night Shift, Hide Frontmost App, or Lock Screen.
+- **Force Touch Haptics**: Mechanical step clicks, 50% midpoint detent click, and 0%/100% boundary bumps via `MTActuator`.
+- **Ergonomics & Precision**: Cursor Freeze while sliding, Fine Control (`⇧⌥` quarter steps), Palm Rejection height modes (`Entire Edge`, `Bottom Half`, `Bottom Quarter`), optional `Fn`/`⌥` modifier lock, and customizable global hotkey (`⌃⌥G`).
+- **Zero System Permissions**: Interfaces directly with Apple's user-space MultitouchSupport, CoreAudio, DisplayServices, and CoreBrightness frameworks — requires no Accessibility, Input Monitoring, or Screen Recording permissions.
+- **Lightweight**: <1 MB on disk, ~15 MB RAM, 0.0% idle CPU, native Swift & SwiftUI, Auto/Light/Dark appearance.
+
+## Comparison vs. Alternatives
+- **EdgeBar ($9)** / **Slidr ($4.99)** / **BetterTouchTool ($12–$24)** / **Multitouch ($15)**: Glide is completely free and open source (MIT), requires zero Accessibility permissions, includes all 4 edge sliders + 4 corner double-taps + 3-finger tap out of the box, adds 50% midpoint detent haptics, Audio Output switching, Mic Mute with gain memory, and a global menu hotkey (`⌃⌥G`).
